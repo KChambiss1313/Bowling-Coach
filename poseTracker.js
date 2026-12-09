@@ -3,4 +3,4 @@ import {
   PoseLandmarker
 } from "@mediapipe/tasks-vision";
 
-console.log("MediaPipe imported successfully
+console.log("MediaPipe imported successfully");
