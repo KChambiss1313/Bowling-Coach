@@ -43,10 +43,7 @@ startCameraBtn.addEventListener('click', async () => {
       preview.videoHeight
     );
 
-    preview.style.border = "5px solid red";
-    preview.style.background = "green";
-
-    console.log(
+      console.log(
       "Camera label:",
       mediaStream.getVideoTracks()[0].label
     );
