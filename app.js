@@ -37,6 +37,8 @@ startCameraBtn.addEventListener('click', async () => {
   }
     preview.srcObject = mediaStream;
     await preview.play();
+    
+    overlay.style.display = 'none';
     console.log(
       "Video dimensions:",
       preview.videoWidth,
@@ -138,7 +140,7 @@ async function analyzeShot(blob) {
 
   overlay.width = preview.videoWidth || preview.clientWidth;
   overlay.height = preview.videoHeight || preview.clientHeight;
-
+  overlay.style.display = "block";
   const metrics = await window.analyzeVideoRearView(offVideo, overlay, octx);
   
     refreshShotSelectors();
@@ -147,6 +149,8 @@ async function analyzeShot(blob) {
   
   analysisDiv.textContent = feedback;
   analyzeBtn.disabled = false;
+  
+  overlay.style.display = 'none';
 }
 
 function refreshShotSelectors() {
