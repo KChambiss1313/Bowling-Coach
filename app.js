@@ -59,7 +59,7 @@ startCameraBtn.addEventListener('click', async () => {
     overlay.height = preview.videoHeight || preview.clientHeight;
 
     overlayText.textContent = "";
-    recordBtn.style.display = "none";
+    recordBtn.style.display = "inline-block";
     recordBtn.disabled = false;
     
   } catch (e) {
