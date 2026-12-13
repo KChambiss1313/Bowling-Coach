@@ -20,9 +20,12 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   const ankleXs = [];
   const swingAngles = [];
   const shoulderHipOffsets = [];
+  const shoulderAngles = [];
   const ballPath = [];
 
   let releaseWristX = null;
+  let releaseWristY = -Infinity;
+
   const targetX = canvas.width / 2;
 
   await video.play();
@@ -50,14 +53,24 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
       const offset = lateralOffset(kps);
       if (offset != null) shoulderHipOffsets.push(offset);
+      const shoulderAngle = shoulderLineAngle(kps);
+
+      if (shoulderAngle != null) {
+          shoulderAngles.push(shoulderAngle);
+      }
 
       const wrist = by['right_wrist'] || by['left_wrist'];
-      const knee = by['right_knee'] || by['left_knee'];
-      if (!releaseWristX && wrist && knee && wrist.score > 0.4 && knee.score > 0.4) {
-        if (wrist.y < knee.y + 20) {
-          releaseWristX = wrist.x;
-        }
+
+      if (wrist && wrist.score > 0.4) {
+
+          if (wrist.y > releaseWristY) {
+              
+              releaseWristY = wrist.y;
+              releaseWristX = wrist.x;
+
+          }
       }
+      
     }
 
     // Ball detection
@@ -85,29 +98,37 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   const drift = computeFootDrift(ankleXs);
   const swingAvg = average(swingAngles);
   const offsetAvg = average(shoulderHipOffsets);
+  const shoulderAvg = average(shoulderAngles);
   const ballPathText = analyzeBallPath(ballPath);
 
   const shot = {
-    id: Date.now(),
+      id: Date.now(),
 
-    timestamp: new Date().toLocaleTimeString(),
+      timestamp: new Date().toLocaleTimeString(),
 
-    drift,
+      drift,
 
-    swingAvg,
+      swingAvg,
 
-    offsetAvg,
+      offsetAvg,
+      
+      shoulderAvg,
 
-    releaseWristX,
+      releaseWristX,
 
-    targetX,
+      targetX,
 
-    ballPathText,
+      ballPathText,
 
-    ballTrack: [...ballPath]
+      ballTrack: [...ballPath]
   };
 
   shotHistory.push(shot);
+
+  // Keep only the most recent 50 shots
+  if (shotHistory.length > 50) {
+      shotHistory.shift();
+  }
 
   console.log("Shot History:", shotHistory);
 
@@ -115,6 +136,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
     drift,
     swingAvg,
     offsetAvg,
+    shoulderAvg,
     releaseWristX,
     targetX,
     ballPathText
@@ -184,16 +206,46 @@ function drawBall(ctx, ball) {
 }
 
 function lateralOffset(keypoints) {
+  
   const by = {};
   keypoints.forEach(k => (by[k.name] = k));
+  
   const ls = by['left_shoulder'];
   const rs = by['right_shoulder'];
   const lh = by['left_hip'];
   const rh = by['right_hip'];
-  if (!ls || !rs || !lh || !rh) return null;
+
+  if (!ls || !rs || !lh || !rh) {
+       return null;
+  }
+   
   const shoulderCenter = (ls.x + rs.x) / 2;
   const hipCenter = (lh.x + rh.x) / 2;
+
   return shoulderCenter - hipCenter;
+}
+
+function shoulderLineAngle(keypoints) {
+
+  const by = {};
+  keypoints.forEach(k => (by[k.name] = k));
+
+  const ls = by['left_shoulder'];
+  const rs = by['right_shoulder'];
+
+  if(
+     !ls ||
+     !rs ||
+     ls.score < 0.4 ||
+     rs.score < 0.4
+  ) {
+      return null;
+  }
+
+  const dx = rs.x - ls.x;
+  const dy = rs.y - ls.y;
+
+  return Math.atan2(dy, dx) * 180 / Math.PI;
 }
 
 function swingPlaneAngle(keypoints) {
@@ -204,15 +256,20 @@ function swingPlaneAngle(keypoints) {
   const shoulder = by['right_shoulder'] || by['left_shoulder'];
   const wrist = by['right_wrist'] || by['left_wrist'];
   
-  if (!shoulder || !wrist || shoulder.score < 0.4 || wrist.score < 0.4
-  ) 
-   {
-   return null;
-   }
-   
-   return wrist.x - shoulder.x;
+  if (!shoulder ||
+      !wrist ||
+      shoulder.score < 0.4 ||
+      wrist.score < 0.4
+  ) {
+      return null;
   }
- 
+
+  const dx = wrist.x - shoulder.x;
+  const dy = wrist.y - shoulder.y;
+
+  return Math.atan2(dx, dy) * 180 / Math.PI;
+}
+
 function computeFootDrift(ankleXs) {
   if (!ankleXs || ankleXs.length < 5) return null;
   const start = ankleXs[0];
@@ -254,7 +311,7 @@ function generateFeedbackRearView(m) {
 
   // Swing plane
  
-  if (m.swingAvg == null) {
+    if (m.swingAvg == null) {
     txt += '\nSwing plane: Could not reliably see your arm swing. Ensure your bowling arm is visible the whole time.\n';
   } else {
     txt += `\nSwing plane angle: ${m.swingAvg.toFixed(1)}°.\n`;
@@ -267,6 +324,26 @@ function generateFeedbackRearView(m) {
     }
   }
 
+  if (m.shoulderAvg != null) {
+
+     txt += `\nShoulder alignment: ${m.shoulderAvg.toFixed(1)}°.\n`;
+
+     if (m.shoulderAvg > 10) {
+         
+         txt += '- Your shoulders appear open to the target line.\n';
+
+     } else if (m.shoulderAvg < -10) {
+
+         txt += '- Your shoulders appear closed at release.\n';
+
+     } else {
+
+         txt += '- Your shoulders appear reasonably square.\n';
+
+     }
+
+    
+  }
   // Shoulder–hip alignment
   if (m.offsetAvg == null) {
     txt += '\nUpper body alignment: Could not clearly detect shoulders/hips.\n';
