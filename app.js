@@ -59,6 +59,9 @@ startCameraBtn.addEventListener('click', async () => {
     overlay.height = preview.videoHeight || preview.clientHeight;
 
     overlayText.textContent = "";
+
+    console.log("SHOWING RECORD BUTTON");
+    
     recordBtn.style.display = "inline-block";
     recordBtn.disabled = false;
     
