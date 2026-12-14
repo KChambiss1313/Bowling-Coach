@@ -215,14 +215,24 @@ function lateralOffset(keypoints) {
   const lh = by['left_hip'];
   const rh = by['right_hip'];
 
-  if (!ls || !rs || !lh || !rh) {
+  if (
+    !ls || !rs || !lh || !rh ||
+    ls.score < 0.4 ||
+    rs.score < 0.4 ||
+    lh.score < 0.4 ||
+    rh.score < 0.4
+  ) {
        return null;
   }
    
   const shoulderCenter = (ls.x + rs.x) / 2;
   const hipCenter = (lh.x + rh.x) / 2;
 
-  return shoulderCenter - hipCenter;
+  const shoulderWidth = Math.abs(rs.x - ls.x);
+
+  if (shoulderWidth < 1) return null;
+
+  return ((shoulderCenter - hipCenter) / shoulderWidth) * 100;
 }
 
 function shoulderLineAngle(keypoints) {
@@ -348,10 +358,10 @@ function generateFeedbackRearView(m) {
   if (m.offsetAvg == null) {
     txt += '\nUpper body alignment: Could not clearly detect shoulders/hips.\n';
   } else {
-    txt += `\nShoulder–hip lateral offset: ${m.offsetAvg.toFixed(1)} px.\n`;
-    if (m.offsetAvg > 10) {
+    txt += `\nShoulder–hip lateral offset: ${m.offsetAvg.toFixed(1)}% of shoulder width.\n`;
+    if (m.offsetAvg > 15) {
       txt += '- You appear to be leaning left at the line. Try to stay more centered over your slide foot.\n';
-    } else if (m.offsetAvg < -10) {
+    } else if (m.offsetAvg < -15) {
       txt += '- You appear to be leaning right. Make sure your spine stays balanced over your base.\n';
     } else {
       txt += '- Your upper body looks reasonably centered.\n';
