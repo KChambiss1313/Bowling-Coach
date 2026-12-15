@@ -303,102 +303,152 @@ function analyzeBallPath(path) {
 }
 
 function generateFeedbackRearView(m) {
-  let txt = 'Bowling Form Analysis (Rear View)\n---------------------------------\n';
+  
+  let strengths =[];
+  let improvements = [];
+  let practiceFocus = [];
 
-  // Drift
-  if (m.drift == null) {
-    txt += '\nApproach path: Could not track your feet clearly. Make sure your legs are fully in frame.\n';
+  // Approach Path
+  
+  if (m.drift != null) {
+    if (Math.abs(m.drift) <= 20) {
+      strengths.push("Straight approach path toward the foul line.");
+    }   else if (m.drift > 20) {
+          improvements.push("You drift left during the approach. Focus on walking directly toward your target."
+      );
+      practiceFocus.push("Walk-the-Line Drill");
   } else {
-    txt += `\nApproach path drift: ${m.drift.toFixed(1)} px.\n`;
-    if (m.drift > 20) {
-      txt += '- You are drifting left during your 4‑step approach. Try walking straighter toward your target.\n';
-    } else if (m.drift < -20) {
-      txt += '- You are drifting right during your 4‑step approach. Work on a more direct path to the foul line.\n';
-    } else {
-      txt += '- Your approach path looks relatively straight.\n';
-    }
+      improvements.push(
+        "You drift right during the approach. Work on maintaining a straighter path to the line."
+      );
+      practiceFocus.push("Walk-the-Line Drill");
+      }
   }
-
-  // Swing plane
- 
-    if (m.swingAvg == null) {
-    txt += '\nSwing plane: Could not reliably see your arm swing. Ensure your bowling arm is visible the whole time.\n';
-  } else {
-    txt += `\nSwing plane angle: ${m.swingAvg.toFixed(1)}°.\n`;
-    if (m.swingAvg > 10) {
-      txt += '- Your swing is drifting left (across your body). Focus on a straighter swing under your shoulder.\n';
-    } else if (m.swingAvg < -10) {
-      txt += '- Your swing is drifting right. Keep the ball closer to your body line through the swing.\n';
-    } else {
-      txt += '- Your swing plane looks fairly straight.\n';
-    }
-  }
-
-  if (m.shoulderAvg != null) {
-
-     txt += `\nShoulder alignment: ${m.shoulderAvg.toFixed(1)}°.\n`;
-
-     if (m.shoulderAvg > 10) {
-         
-         txt += '- Your shoulders appear open to the target line.\n';
-
-     } else if (m.shoulderAvg < -10) {
-
-         txt += '- Your shoulders appear closed at release.\n';
-
-     } else {
-
-         txt += '- Your shoulders appear reasonably square.\n';
-
-     }
-
     
-  }
-  // Shoulder–hip alignment
-  if (m.offsetAvg == null) {
-    txt += '\nUpper body alignment: Could not clearly detect shoulders/hips.\n';
-  } else {
-    txt += `\nShoulder–hip lateral offset: ${m.offsetAvg.toFixed(1)}% of shoulder width.\n`;
-    if (m.offsetAvg > 15) {
-      txt += '- You appear to be leaning left at the line. Try to stay more centered over your slide foot.\n';
-    } else if (m.offsetAvg < -15) {
-      txt += '- You appear to be leaning right. Make sure your spine stays balanced over your base.\n';
-    } else {
-      txt += '- Your upper body looks reasonably centered.\n';
+  // Swing plane
+  
+  if (m.swingAvg != null) {
+    if (Math.abs(m.swingAvg) <= 10) {
+      strengths.push("Consistent swing plane under the shoulder.");
+    } else if (m.swingAvg > 10) {
+      improvements.push("The swing moves across your body. Allow the arm swing to stay directly under the shoulder."
+      );
+      practiceFocus.push("Foul Line Swing Drill");
+  }   else {
+      improvements.push("The swing moves away from your body line. Focus on keeping the swing closer to the body."
+      );
+      practiceFocus.push("Foul Line Swing Drill");
     }
+  } 
+    //Shoulder Alignment
+    
+    if (m.shoulderAvg != null) {
+      if (Math.abs(m.shoulderAvg) <= 10) {
+        strengths.push("Shoulders remain reasonably square to the target line.");
+      } else if (m.shoulderAvg > 10) {
+        improvements.push("Shoulders open early. Maintain shoulder alignment longer through release.")
+      } else {
+        improvements.push("Shoulders appear closed at release. Allow the upper body to stay relaxed and neutral.")
+      }
   }
 
-  // Release alignment
-  if (m.releaseWristX == null) {
-    txt += `\nRelease alignment: Could not confidently detect your release point.\n`;
-  } else {
-    const diff = m.releaseWristX - m.targetX;
-    txt += `\nRelease vs target: ${diff.toFixed(1)} px from target line.\n`;
-    if (diff > 15) {
-       txt += '- Ball is leaving left of your target. Check your last step and swing direction.\n';
-    } else if (diff < -15) {
-      txt += '- Ball is leaving right of your target. Make sure your hand stays behind/under the ball through release.\n';
-    } else {
-      txt += '- Release looks close to your intended target line.\n';
+    // Balance / Upper Body Alignment
+
+  if (m.offsetAvg != null) {
+    if (Math.abs(m.offsetAvg) <= 15) {
+      strengths.push("Good balance and posture through the delivery.");
+    } else if (m.offsetAvg > 15) {
+      improvements.push("You lean left at release. Stay centered over the slide foot.");
+      practiceFocus.push("One-Step Balance Drill");
+    } else{
+      improvements.push("You lean right at release. Work on maintaining balance throughout the finish.");
+      practiceFocus.push("One-Step Balance Drill");
     }
   }
+    
+  // Release Point
+  
+  if (m.releaseWristX != null) {
 
+     const diff =m.releaseWristX - m.targetX;
+     if (Math.abs(diff) <= 15) {
+       strengths.push("Release point tracks closely with the target line.");
+     } else if (diff > 15) {
+       improvements.push("Release occurs left of the target line. Check swing direction and foot alignment.");
+     } else { improvements.push("Release occurs right of the target line. Focus on keeping the hand behind the ball.");
+    }
+  }
+    
   // Ball path
-  txt += `\nBall path: ${m.ballPathText}\n`;
+  
+  if(m.ballPathText.includes("straight")) {
+    strengths.push("Ball path remained relatively straight.");
+  } else {
+    improvements.push("" + m.ballPathText);
+  }
+  
+  let report = "BOWLING COACH REPORT\n";
+  report += "==============================\n\n";
 
-  txt += '\nTips:\n';
-  txt += '- Keep the phone low and centered behind you, showing your whole body and the lane.\n';
-  txt += '- Use consistent positioning so you can compare shots over time.\n';
+  // Overall Assessment
+  
+  report += "OVERALL ASSESSMENT\n";
 
-  return txt;
-}
+  if (improvements.length === 0) {
+    report +=
+      "Excellent. Your approach shows strong fundamentals and consistent mechanics.\n\n";
+  } else if (improvements.length <= 2) {
+    report +=
+      "Good. Your fundamentals are solid with a few areas that can improve consistency.\n\n";
+  } else{
+    report +=
+      "Needs minor adjustment. Focus on the priority improvements below before making other changes.\n\n";
+  }
 
-//
-// Expose main functions
-//
-window.analyzeVideoRearView = analyzeVideoRearView;
-window.generateFeedbackRearView = generateFeedbackRearView;
-window.shotHistory = shotHistory;
+  // Strengths
+  
+  report += "STRENGTHS\n";
+
+  if (strengths.length) {
+    strengths.slice(0,4).forEach(s => {
+      report += s + "\n";
+    });
+  } else {
+    report += "Continue building consistency through practice.\n";
+  }
+
+  report += "\n";
+
+  // Improvements
+  
+  report += "PRIORITY IMPROVEMENTS\n";
+
+  if (improvements.length) {
+    improvements.slice(0,3).forEach(i => {
+      report += i + "\n\n";
+    });
+  } else {
+    report += "No major issues detected.\n";
+  }
+
+    report += "\n\n";
+    report += "NEXT PRACTICE FOCUS\n";
+
+  if (practiceFocus.length) {
+      const unique = [...new Set(practiceFocus)];
+
+    unique.slice(0, 2).forEach(d => {
+      report += "." + d + "\n";
+    });
+  } else {
+     
+    report += "Maintain current form and repeat successful shots.\n";
+  
+  }
+
+  return report;
+  }
+
 
 
 
