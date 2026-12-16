@@ -130,30 +130,79 @@ saveClipBtn.addEventListener('click', () => {
 });  
 
 async function analyzeShot(blob) {
-  analyzeBtn.disabled = false;
+  analyzeBtn.disabled = true;
+  analysisDiv.textContent = "Preparing video...";
 
   const offVideo = document.createElement('video');
-  offVideo.src = URL.createObjectURL(blob);
-  offVideo.muted = true;
-  offVideo.playsInline = true;
+  const videoURL = URL.createObjectURL(blob);
 
-  await new Promise((resolve) => {
-    offVideo.onloadedmetadata = () => resolve();
-  });
+  try{
+    console.log("Starting analysis");
+    console.log("Recorded video size:", blob.size)
+    console.log("Recorded video type:", blob.type);
 
-  overlay.width = preview.videoWidth || preview.clientWidth;
-  overlay.height = preview.videoHeight || preview.clientHeight;
-  overlay.style.display = "block";
-  const metrics = await window.analyzeVideoRearView(offVideo, overlay, octx);
+    offVideo.src = videoURL;
+    offVideo.muted = true;
+    offVideo.playsInline = true;
+    offVideo.preload = "auto";
+
+    // Wait for video metadata, but detect loading failures.
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        offVideo.onloadedmetadata = resolve;
+        offVideo.onerror = () => {
+          reject(new Error("Recorded video could not be loaded"));
+        };
+        offVideo.load();
+        }),
+      new Promise((_, reject) => {
+        setTimeout(() => {
+          reject(new Error("Video loading timed out"));
+      }, 15000);
+      })
+    ]);
+
+    console.log("Video loaded suddessfully");
+    console.log("Video duration:", offVideo.duration);
+
+    analysisDiv.textContent = "Analyzing bowling approach...";
+
+    overlay.width = offVideo.videoWidth;
+    overlay.height = offVideo.videoHeight;
+    overlay.style.display = "block";
+
+    console.log("Starting pose detection");
+
+    const metrics = await Promise.race([
+      window.analyzeVideoRearView(offVideo, overlay, octx),
+      new Promise((_, reject) => {
+        setTimeout(() => {
+        reject(new Error("Pose analysis timed out"));
+      }, 60000);
+      })
+    ]);
   
+    console.log("Pose detection completed", metrics);
+
     refreshShotSelectors();
 
   const feedback = window.generateFeedbackRearView(metrics);
   
   analysisDiv.textContent = feedback;
-  analyzeBtn.disabled = false;
   
-  overlay.style.display = 'none';
+  console.log("Analysis completed successfully");
+
+  } catch (error) {
+    console.error("ANALYSIS ERROR:", error);
+
+    analysisDiv.textContent =
+      "Analysis failed: " + error.message;
+
+  } finally {
+    analyzeBtn.disabled = false;
+    overlay.style.display = "none";
+    URL.revokeObjectURL(videoURL);
+  }
 }
 
 function refreshShotSelectors() {

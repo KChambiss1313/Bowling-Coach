@@ -28,7 +28,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
   const targetX = canvas.width / 2;
 
-  await video.play();
+  await video.pause();
 
   for (let i = 0; i < frameCount; i++) {
     const t = Math.min(step * i, duration - 0.05);
@@ -146,13 +146,63 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 // --- helpers ---
 
 function seekVideo(video, time) {
-  return new Promise((resolve) => {
-    const handler = () => {
-      video.removeEventListener('seeked', handler);
+  return new Promise((resolve, reject) => {
+
+    let timeout;
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('loadeddata', onLoaded);
+      video.removeEventListener('error', onError);
+    };
+
+    const finish = () => {
+      cleanup();
       resolve();
     };
-    video.addEventListener('seeked', handler);
-    video.currentTime = time;
+
+    const onSeeked = () => {
+      if (video.readyState >= 2) {
+        finish();
+      }
+    };
+
+    const onLoaded = () => {
+      if (!video.seeking && video.readyState >= 2) {
+        finish();
+      }
+    };
+
+    const onError = () => {
+      cleanup();
+      reject(new Error("Video frame could not be loaded"));
+    };
+
+    // Prevent indefinite waiting
+    timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Video frame seeking timed out"));
+    }, 10000);
+
+    video.addEventListener('seeked', onSeeked);
+    video.addEventListener('loadeddata', onLoaded);
+    video.addEventListener('error', onError);
+
+    // Already at the requested frame?
+    if (
+      Math.abs(video.currentTime - time) < 0.001 &&
+      !video.seeking &&
+      video.readyState >= 2
+    ) {
+      finish();
+      return;
+    }
+
+    // Move to the requested video frame
+    if (Math.abs(video.currentTime - time) >= 0.001) {
+      video.currentTime = time;
+    }
   });
 }
 
