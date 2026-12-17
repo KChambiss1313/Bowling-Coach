@@ -214,7 +214,7 @@ function refreshShotSelectors() {
   a.innerHTML = '';
   b.innerHTML = '';
 
-  window.shotHistory.forEach((shot, i) => {
+  (window.shotHistory || []).forEach((shot, i) => {
   const label = `Shot ${i + 1} (${shot.timestamp})`; 
 
   a.add(new Option(label, i));

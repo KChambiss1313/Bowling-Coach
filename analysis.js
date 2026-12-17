@@ -1,6 +1,8 @@
 let poseDetector = null;
 
-const shotHistory = []
+const shotHistory = [];
+window.shotHistory = shotHistory;
+
 async function initPoseDetector() {
   if (poseDetector) return poseDetector;
   poseDetector = await poseDetection.createDetector(
