@@ -4,6 +4,9 @@ let recordedChunks = [];
 let lastShotBlob = null;
 
 const preview = document.getElementById('preview');
+const zoomControls = document.getElementById('zoomControls');
+const zoomSlider = document.getElementById('zoomSlider');
+const zoomValue = document.getElementById('zoomValue');
 const overlay = document.getElementById('overlay');
 const octx = overlay.getContext('2d');
 const overlayText = document.getElementById('overlayText');
@@ -12,6 +15,29 @@ const recordBtn = document.getElementById('recordBtn');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const analysisDiv = document.getElementById('analysis');
 const saveClipBtn = document.getElementById('saveClipBtn');
+// Camera zoom slider
+zoomSlider.addEventListener('input', async () => {
+  if (!mediaStream) return;
+
+  const videoTrack = mediaStream.getVideoTracks()[0];
+  const zoom = Number(zoomSlider.value);
+
+  try {
+    await videoTrack.applyConstraints({
+      advanced: [{ zoom: zoom }]
+    });
+
+    const actualZoom = videoTrack.getSettings().zoom;
+
+    zoomValue.textContent =
+      Number(actualZoom ?? zoom).toFixed(1) + "x";
+
+    console.log("Camera zoom:", actualZoom);
+  } catch (error) {
+    console.error("Camera zoom failed:", error);
+    zoomValue.textContent = "Zoom unavailable";
+  }
+});
 startCameraBtn.addEventListener('click', async () => {
   console.log("Use Camera button clicked");
 
@@ -37,7 +63,28 @@ startCameraBtn.addEventListener('click', async () => {
   }
     preview.srcObject = mediaStream;
     await preview.play();
-    
+    // Check camera zoom capabilities
+const videoTrack = mediaStream.getVideoTracks()[0];
+const capabilities = videoTrack.getCapabilities();
+
+if (capabilities.zoom) {
+  zoomSlider.min = capabilities.zoom.min;
+  zoomSlider.max = capabilities.zoom.max;
+  zoomSlider.step = capabilities.zoom.step || 0.1;
+
+  const currentZoom =
+    videoTrack.getSettings().zoom || capabilities.zoom.min;
+
+  zoomSlider.value = currentZoom;
+  zoomValue.textContent = Number(currentZoom).toFixed(1) + "x";
+
+  zoomControls.style.display = "block";
+
+  console.log("Camera zoom supported:", capabilities.zoom);
+} else {
+  zoomControls.style.display = "none";
+  console.log("Camera zoom not supported by this browser");
+}
     overlay.style.display = 'none';
     console.log(
       "Video dimensions:",
