@@ -433,7 +433,7 @@ function compareShots() {
   results.textContent = report;
 }
  
-  document.addEventListener('DOMContentLoader', () => {
+  document.addEventListener('DOMContentLoaded', () => {
     const compareBtn = document.getElementById('compareBtn');
 
     if (compareBtn) {
