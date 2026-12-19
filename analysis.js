@@ -58,42 +58,43 @@ async function analyzeVideoRearView(video, canvas, ctx) {
       const shoulderAngle = shoulderLineAngle(kps);
 
       if (shoulderAngle != null) {
-          shoulderAngles.push(shoulderAngle);
+        shoulderAngles.push(shoulderAngle);
       }
 
       const wrist = by['right_wrist'] || by['left_wrist'];
 
       if (wrist && wrist.score > 0.4) {
 
-          if (wrist.y > releaseWristY) {
-              
-              releaseWristY = wrist.y;
-              releaseWristX = wrist.x;
+        if (wrist.y > releaseWristY) {
 
-          }
+          releaseWristY = wrist.y;
+          releaseWristX = wrist.x;
+
+        }
       }
-      
+
     }
 
     // Ball detection
-     const frameTensor = tf.browser.fromPixels(canvas);
+    const frameTensor = tf.browser.fromPixels(canvas);
 
-     let ball = null;
+    let ball = null;
 
-     if (window.detectBall) {
-       try {
+    if (window.detectBall) {
+      try {
         ball = await window.detectBall(frameTensor);
-       } catch (e) {
-         console.warn("Ball detection disabled:", e);
-       }
+      } catch (e) {
+        console.warn("Ball detection disabled:", e);
       }
-       
-      tf.dispose(frameTensor);
+    }
 
-      if (ball) {
-        ballPath.push({ x: ball.x, y: ball.y });
-        drawBall(ctx, ball);      }
-     }
+    tf.dispose(frameTensor);
+
+    if (ball) {
+      ballPath.push({ x: ball.x, y: ball.y });
+      drawBall(ctx, ball);
+    }
+  }
 
   video.pause();
 
@@ -104,32 +105,32 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   const ballPathText = analyzeBallPath(ballPath);
 
   const shot = {
-      id: Date.now(),
+    id: Date.now(),
 
-      timestamp: new Date().toLocaleTimeString(),
+    timestamp: new Date().toLocaleTimeString(),
 
-      drift,
+    drift,
 
-      swingAvg,
+    swingAvg,
 
-      offsetAvg,
-      
-      shoulderAvg,
+    offsetAvg,
 
-      releaseWristX,
+    shoulderAvg,
 
-      targetX,
+    releaseWristX,
 
-      ballPathText,
+    targetX,
 
-      ballTrack: [...ballPath]
+    ballPathText,
+
+    ballTrack: [...ballPath]
   };
 
   shotHistory.push(shot);
 
   // Keep only the most recent 50 shots
   if (shotHistory.length > 50) {
-      shotHistory.shift();
+    shotHistory.shift();
   }
 
   console.log("Shot History:", shotHistory);
@@ -220,31 +221,31 @@ function drawSkeletonRearView(ctx, keypoints) {
     ctx.beginPath();
     ctx.arc(kp.x, kp.y, 4, 0, Math.PI * 2);
     ctx.fill();
-});
+  });
 
-const by = {};
-keypoints.forEach(k => (by[k.name] = k));
+  const by = {};
+  keypoints.forEach(k => (by[k.name] = k));
 
-const pairs = [
-  ['left_shoulder', 'right_shoulder'],
-  ['left_hip', 'right_hip'],
-  ['left_shoulder', 'left_hip'],
-  ['right_shoulder', 'right_hip'],
-  ['left_hip', 'left_knee'],
-  ['left_knee', 'left_ankle'],
-  ['right_hip', 'right_knee'],
-  ['right_knee', 'right_ankle'],
-  ['right_shoulder', 'right_elbow'],
-  ['right_elbow', 'right_wrist'],
-  ['left_shoulder', 'left_elbow'],
-  ['left_elbow', 'left_wrist']
-];
+  const pairs = [
+    ['left_shoulder', 'right_shoulder'],
+    ['left_hip', 'right_hip'],
+    ['left_shoulder', 'left_hip'],
+    ['right_shoulder', 'right_hip'],
+    ['left_hip', 'left_knee'],
+    ['left_knee', 'left_ankle'],
+    ['right_hip', 'right_knee'],
+    ['right_knee', 'right_ankle'],
+    ['right_shoulder', 'right_elbow'],
+    ['right_elbow', 'right_wrist'],
+    ['left_shoulder', 'left_elbow'],
+    ['left_elbow', 'left_wrist']
+  ];
 
-pairs.forEach(([a, b]) => {
-  const p1 = by[a];
-  const p2 = by[b];
-  if (!p1 || !p2 || p1.score < 0.4 || p2.score < 0.4) return;
-  ctx.beginPath();
+  pairs.forEach(([a, b]) => {
+    const p1 = by[a];
+    const p2 = by[b];
+    if (!p1 || !p2 || p1.score < 0.4 || p2.score < 0.4) return;
+    ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
@@ -258,10 +259,10 @@ function drawBall(ctx, ball) {
 }
 
 function lateralOffset(keypoints) {
-  
+
   const by = {};
   keypoints.forEach(k => (by[k.name] = k));
-  
+
   const ls = by['left_shoulder'];
   const rs = by['right_shoulder'];
   const lh = by['left_hip'];
@@ -274,9 +275,9 @@ function lateralOffset(keypoints) {
     lh.score < 0.4 ||
     rh.score < 0.4
   ) {
-       return null;
+    return null;
   }
-   
+
   const shoulderCenter = (ls.x + rs.x) / 2;
   const hipCenter = (lh.x + rh.x) / 2;
 
@@ -295,13 +296,13 @@ function shoulderLineAngle(keypoints) {
   const ls = by['left_shoulder'];
   const rs = by['right_shoulder'];
 
-  if(
-     !ls ||
-     !rs ||
-     ls.score < 0.4 ||
-     rs.score < 0.4
+  if (
+    !ls ||
+    !rs ||
+    ls.score < 0.4 ||
+    rs.score < 0.4
   ) {
-      return null;
+    return null;
   }
 
   const dx = rs.x - ls.x;
@@ -311,19 +312,19 @@ function shoulderLineAngle(keypoints) {
 }
 
 function swingPlaneAngle(keypoints) {
-  
+
   const by = {};
   keypoints.forEach(k => (by[k.name] = k));
 
   const shoulder = by['right_shoulder'] || by['left_shoulder'];
   const wrist = by['right_wrist'] || by['left_wrist'];
-  
+
   if (!shoulder ||
-      !wrist ||
-      shoulder.score < 0.4 ||
-      wrist.score < 0.4
+    !wrist ||
+    shoulder.score < 0.4 ||
+    wrist.score < 0.4
   ) {
-      return null;
+    return null;
   }
 
   const dx = wrist.x - shoulder.x;
@@ -355,30 +356,30 @@ function analyzeBallPath(path) {
 }
 
 function generateFeedbackRearView(m) {
-  
-  let strengths =[];
+
+  let strengths = [];
   let improvements = [];
   let practiceFocus = [];
 
   // Approach Path
-  
+
   if (m.drift != null) {
     if (Math.abs(m.drift) <= 20) {
       strengths.push("Straight approach path toward the foul line.");
-    }   else if (m.drift > 20) {
-          improvements.push("You drift left during the approach. Focus on walking directly toward your target."
+    } else if (m.drift > 20) {
+      improvements.push("You drift left during the approach. Focus on walking directly toward your target."
       );
       practiceFocus.push("Walk-the-Line Drill");
-  } else {
+    } else {
       improvements.push(
         "You drift right during the approach. Work on maintaining a straighter path to the line."
       );
       practiceFocus.push("Walk-the-Line Drill");
-      }
+    }
   }
-    
+
   // Swing plane
-  
+
   if (m.swingAvg != null) {
     if (Math.abs(m.swingAvg) <= 10) {
       strengths.push("Consistent swing plane under the shoulder.");
@@ -386,25 +387,25 @@ function generateFeedbackRearView(m) {
       improvements.push("The swing moves across your body. Allow the arm swing to stay directly under the shoulder."
       );
       practiceFocus.push("Foul Line Swing Drill");
-  }   else {
+    } else {
       improvements.push("The swing moves away from your body line. Focus on keeping the swing closer to the body."
       );
       practiceFocus.push("Foul Line Swing Drill");
     }
-  } 
-    //Shoulder Alignment
-    
-    if (m.shoulderAvg != null) {
-      if (Math.abs(m.shoulderAvg) <= 10) {
-        strengths.push("Shoulders remain reasonably square to the target line.");
-      } else if (m.shoulderAvg > 10) {
-        improvements.push("Shoulders open early. Maintain shoulder alignment longer through release.")
-      } else {
-        improvements.push("Shoulders appear closed at release. Allow the upper body to stay relaxed and neutral.")
-      }
+  }
+  //Shoulder Alignment
+
+  if (m.shoulderAvg != null) {
+    if (Math.abs(m.shoulderAvg) <= 10) {
+      strengths.push("Shoulders remain reasonably square to the target line.");
+    } else if (m.shoulderAvg > 10) {
+      improvements.push("Shoulders open early. Maintain shoulder alignment longer through release.")
+    } else {
+      improvements.push("Shoulders appear closed at release. Allow the upper body to stay relaxed and neutral.")
+    }
   }
 
-    // Balance / Upper Body Alignment
+  // Balance / Upper Body Alignment
 
   if (m.offsetAvg != null) {
     if (Math.abs(m.offsetAvg) <= 15) {
@@ -412,38 +413,39 @@ function generateFeedbackRearView(m) {
     } else if (m.offsetAvg > 15) {
       improvements.push("You lean left at release. Stay centered over the slide foot.");
       practiceFocus.push("One-Step Balance Drill");
-    } else{
+    } else {
       improvements.push("You lean right at release. Work on maintaining balance throughout the finish.");
       practiceFocus.push("One-Step Balance Drill");
     }
   }
-    
+
   // Release Point
-  
+
   if (m.releaseWristX != null) {
 
-     const diff =m.releaseWristX - m.targetX;
-     if (Math.abs(diff) <= 15) {
-       strengths.push("Release point tracks closely with the target line.");
-     } else if (diff > 15) {
-       improvements.push("Release occurs left of the target line. Check swing direction and foot alignment.");
-     } else { improvements.push("Release occurs right of the target line. Focus on keeping the hand behind the ball.");
+    const diff = m.releaseWristX - m.targetX;
+    if (Math.abs(diff) <= 15) {
+      strengths.push("Release point tracks closely with the target line.");
+    } else if (diff > 15) {
+      improvements.push("Release occurs left of the target line. Check swing direction and foot alignment.");
+    } else {
+      improvements.push("Release occurs right of the target line. Focus on keeping the hand behind the ball.");
     }
   }
-    
+
   // Ball path
-  
-  if(m.ballPathText.includes("straight")) {
+
+  if (m.ballPathText.includes("straight")) {
     strengths.push("Ball path remained relatively straight.");
   } else {
     improvements.push("" + m.ballPathText);
   }
-  
+
   let report = "BOWLING COACH REPORT\n";
   report += "==============================\n\n";
 
   // Overall Assessment
-  
+
   report += "OVERALL ASSESSMENT\n";
 
   if (improvements.length === 0) {
@@ -452,17 +454,17 @@ function generateFeedbackRearView(m) {
   } else if (improvements.length <= 2) {
     report +=
       "Good. Your fundamentals are solid with a few areas that can improve consistency.\n\n";
-  } else{
+  } else {
     report +=
       "Needs minor adjustment. Focus on the priority improvements below before making other changes.\n\n";
   }
 
   // Strengths
-  
+
   report += "STRENGTHS\n";
 
   if (strengths.length) {
-    strengths.slice(0,4).forEach(s => {
+    strengths.slice(0, 4).forEach(s => {
       report += s + "\n";
     });
   } else {
@@ -472,34 +474,34 @@ function generateFeedbackRearView(m) {
   report += "\n";
 
   // Improvements
-  
+
   report += "PRIORITY IMPROVEMENTS\n";
 
   if (improvements.length) {
-    improvements.slice(0,3).forEach(i => {
+    improvements.slice(0, 3).forEach(i => {
       report += i + "\n\n";
     });
   } else {
     report += "No major issues detected.\n";
   }
 
-    report += "\n\n";
-    report += "NEXT PRACTICE FOCUS\n";
+  report += "\n\n";
+  report += "NEXT PRACTICE FOCUS\n";
 
   if (practiceFocus.length) {
-      const unique = [...new Set(practiceFocus)];
+    const unique = [...new Set(practiceFocus)];
 
     unique.slice(0, 2).forEach(d => {
       report += "." + d + "\n";
     });
   } else {
-     
+
     report += "Maintain current form and repeat successful shots.\n";
-  
+
   }
 
   return report;
-  }
+}
 
 
 

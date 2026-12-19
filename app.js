@@ -46,7 +46,8 @@ startCameraBtn.addEventListener('click', async () => {
     try {
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: { exact: "environment" }
+        facingMode: { exact: "environment" },
+        zoom: true
       },
       audio: false
     });
@@ -296,65 +297,146 @@ function getBestShot() {
 
   return best;
 }
+function compareShots() {
 
-  function compareShots() {
-  const aIndex = parseInt(document.getElementById('shotA').value);
-  const bIndex = parseInt(document.getElementById('shotB').value);
+  const results = document.getElementById('compareResults');
 
-  const shotA = window.shotHistory[aIndex];
-  const shotB = window.shotHistory[bIndex];
+  const aIndex = Number(document.getElementById('shotA').value);
+  const bIndex = Number(document.getElementById('shotB').value);
 
-  if (!shotA || !shotB) return;
+  const history = window.shotHistory || [];
 
-  const driftWinner =
-    Math.abs(shotA.drift) < Math.abs(shotB.drift)
-      ? 'Shot A'
-      : 'Shot B';
+  const shotA = history[aIndex];
+  const shotB = history[bIndex];
 
-  const swingWinner =
-    Math.abs(shotA.swingAvg) < Math.abs(shotB.swingAvg)
-      ? 'Shot A'
-      : 'Shot B';
-
-  const offsetWinner =
-    Math.abs(shotA.offsetAvg) < Math.abs(shotB.offsetAvg)
-      ? 'Shot A'
-      : 'Shot B';
-
-  const result = `
-SHOT COMPARISON
-
-Approach Drift
---------------
-Shot A: ${shotA.drift?.toFixed(1)}
-Shot B: ${shotB.drift?.toFixed(1)}
-Better: ${driftWinner}
-
-Swing Plane
------------
-Shot A: ${shotA.swingAvg?.toFixed(1)}
-Shot B: ${shotB.swingAvg?.toFixed(1)}
-Better: ${swingWinner}
-
-Shoulder/Hip Offset
--------------------
-Shot A: ${shotA.offsetAvg?.toFixed(1)}
-Shot B: ${shotB.offsetAvg?.toFixed(1)}
-Better: ${offsetWinner}
-
-Release Position
-----------------
-Shot A: ${shotA.releaseWristX?.toFixed(1)}
-Shot B: ${shotB.releaseWristX?.toFixed(1)}
-`;
-
-  document.getElementById('compareResults').textContent = result;
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const compareBtn = document.getElementById('compareBtn');
-
-  if (compareBtn) {
-    compareBtn.addEventListener('click', compareShots);
+  if (!shotA || !shotB) {
+    results.textContent = "Please select two recorded shots.";
+    return;
   }
-});
+
+  if (aIndex === bIndex) {
+    results.textContent = "Please select two different shots.";
+    return;
+  }
+
+  let report = "BOWLING SHOT COMPARISON\n";
+  report += "========================\n\n";
+
+  report += `SHOT A: ${shotA.timestamp}\n`;
+  report += `SHOT B: ${shotB.timestamp}\n\n`;
+
+  let differences = 0;
+  let similar = 0;
+  let unavailable = 0;
+
+  function compareMetric(title, valueA, valueB, tolerance, tip) {
+
+    report += title.toUpperCase() + "\n";
+    report += "------------------------\n";
+
+    if (!Number.isFinite(valueA) || !Number.isFinite(valueB)) {
+      report += "Insufficient tracking data to compare.\n\n";
+      unavailable++;
+      return;
+    }
+
+    const difference = Math.abs(valueB) - Math.abs(valueA);
+
+    if (Math.abs(difference) <= tolerance) {
+
+      report += "The two shots showed similar measurements.\n";
+
+      similar++;
+
+    } else if (difference < 0) {
+
+      report += "Shot B showed less deviation from the reference.\n";
+
+      differences++;
+
+    } else {
+
+      report += "Shot A showed less deviation from the reference.\n";
+
+      differences++;
+
+    }
+
+    report += "\nCOACHING FOCUS:\n";
+    report += tip + "\n\n";
+  }
+
+  compareMetric(
+    "Approach Path",
+    shotA.drift,
+    shotB.drift,
+    3,
+    "Work toward a repeatable walking path. Keep your starting position and camera setup consistent."
+  );
+
+  compareMetric(
+    "Swing Plane",
+    shotA.swingAvg,
+    shotB.swingAvg,
+    2,
+    "Focus on repeating a relaxed, natural arm swing. Check the video before making adjustments."
+  );
+
+  compareMetric(
+    "Upper Body Alignment",
+    shotA.offsetAvg,
+    shotB.offsetAvg,
+    3,
+    "Maintain a balanced posture through your approach and finish."
+  );
+
+  compareMetric(
+    "Shoulder Alignment",
+    shotA.shoulderAvg,
+    shotB.shoulderAvg,
+    2,
+    "Work on maintaining repeatable shoulder positioning throughout your delivery."
+  );
+
+  report += "OVERALL COMPARISON\n";
+  report += "========================\n\n";
+
+  if (differences === 0 && unavailable === 4) {
+
+    report += "Not enough tracking data for a reliable comparison.\n";
+
+  } else if (differences === 0) {
+
+    report += "Both shots produced similar measurements in the available categories.\n";
+
+  } else {
+
+    report += "The shots showed measurable differences in ";
+    report += differences + " categories.\n\n";
+
+    report += "Review the video alongside these measurements to determine which movements were more effective.\n";
+
+  }
+
+  if (unavailable > 0) {
+    report += "\nSome measurements were unavailable.\n";
+  }
+
+  report += "\nNEXT PRACTICE FOCUS\n";
+  report += "========================\n\n";
+
+  report += "Repeat several shots using the same camera position and zoom.\n";
+  report += "Look for consistent movement patterns rather than judging a single delivery.\n";
+
+  report += "\nNOTE: Smaller measurement values do not always mean better bowling technique. These comparisons are observational, not a definitive performance score.";
+
+  results.textContent = report;
+}
+ 
+  document.addEventListener('DOMContentLoader', () => {
+    const compareBtn = document.getElementById('compareBtn');
+
+    if (compareBtn) {
+      compareBtn.addEventListener('click', compareShots);
+    }
+  });
