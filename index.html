@@ -93,8 +93,10 @@
         }
 
       #controls button {
-        min-height: 55px;
-        font-size: 1rem;
+        min-height: 42px;
+        font-size: 0.85rem;
+        padding: 8px 10px;
+        border-radius: 8px;
       }
 
       #analysis {
@@ -107,13 +109,36 @@
         margin-top: 1rem;
       }
 
-      #comparePanel select,
-      #comparePanel button {
-        width: 100%;
-        margin-bottom: 0.5rem;
+      /*Compact Shot Comparison */
+
+      #comparePanel {
+        text-align: center;
+        padding: 10px;
       }
        
-    }
+      #comparePanel select {
+        display: inline-block;
+        width: 44%;
+        max-width: 160px;
+        min-width: 0;
+        box-sizing: border-box;
+        font-size: 13px;
+        padding: 7px 4px;
+        margin: 4px 1%;
+        border-radius: 6px;
+      }
+
+      #comparePanel button {
+        display: block;
+        width: auto;
+        min-height: 42px;
+        padding: 8px 10px;
+        font-size: 14px;
+        margin: 10px auto;
+        border-radius: 8px;
+      }
+
+    } /* End Phone Layout */
 
 </style>
   </head>

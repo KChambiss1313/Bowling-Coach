@@ -88,6 +88,7 @@ button:disabled {
 #analysis {
   width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   margin: 0;
   background: #111;
   padding: 12px;
