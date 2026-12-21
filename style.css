@@ -510,3 +510,18 @@ header p {
     0 2px 6px #000000,
     0 0 10px rgba(0, 0, 0, 0.8);
 }
+
+/* HEADER TITLE FIX */
+
+header h1 {
+  background: none;
+  background-image: none;
+  -webkit-text-fill-color: #FFFFFF;
+  color: #FFFFFF;
+  animation: none;
+
+  text-shadow:
+    0 3px 8px #000000,
+    0 0 15px rgba(0, 212, 255, 0.9),
+    0 0 30px rgba(0, 212, 255, 0.5);
+}
