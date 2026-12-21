@@ -409,3 +409,81 @@ button.primary:not(:disabled):hover {
   }
 
 }
+
+/* =====================================
+   BOWLING PERFORMANCE PRO
+   PHASE 2 - BOWLING BANNER
+===================================== */
+
+/* BOWLING HEADER ARTWORK */
+
+header {
+  position: relative;
+
+  background-image:
+    linear-gradient(
+      rgba(5, 10, 30, 0.35),
+      rgba(5, 10, 30, 0.65)
+    ),
+    url("bowling-banner.png");
+
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+
+  padding: 45px 20px;
+
+  border-bottom: 3px solid #00D4FF;
+
+  box-shadow:
+    0 5px 30px rgba(0, 212, 255, 0.25);
+}
+
+/* TITLE */
+
+header h1 {
+  position: relative;
+  z-index: 1;
+
+  font-size: clamp(24px, 4vw, 44px);
+
+  font-weight: 900;
+
+  text-shadow:
+    0 2px 8px #000,
+    0 0 25px rgba(0, 212, 255, 0.5);
+}
+
+/* SUBTITLE */
+
+header p {
+  position: relative;
+  z-index: 1;
+
+  color: #FFFFFF;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  text-shadow: 0 2px 6px #000;
+}
+
+/* MOBILE HEADER */
+
+@media (max-width: 600px) {
+
+  header {
+    padding: 25px 12px;
+    background-position: center;
+  }
+
+  header h1 {
+    font-size: 25px;
+  }
+
+  header p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+}
