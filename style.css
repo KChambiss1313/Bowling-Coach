@@ -298,3 +298,114 @@ button:not(:disabled):active {
     transition: none;
   }
 }
+
+/* =====================================
+   BOWLING PERFORMANCE PRO
+   PHASE 2 - VISUAL EFFECTS
+===================================== */
+
+/* SPORTS-STYLE HEADER */
+
+header {
+  position: relative;
+
+  background:
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(139, 92, 246, 0.3),
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #071426,
+      #172554,
+      #0B1120
+    );
+}
+
+/* ANIMATED HEADER TITLE */
+
+header h1 {
+  background: linear-gradient(
+    90deg,
+    #00D4FF,
+    #FFFFFF,
+    #8B5CF6,
+    #00D4FF
+  );
+
+  background-size: 300% 100%;
+
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  color: transparent;
+
+  animation: titleGlow 8s ease infinite;
+}
+
+@keyframes titleGlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* CAMERA GLOW */
+
+#videoContainer {
+  transition: box-shadow 0.4s ease;
+
+  animation: cameraGlow 5s ease-in-out infinite;
+}
+
+@keyframes cameraGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 12px rgba(0, 212, 255, 0.25);
+  }
+
+  50% {
+    box-shadow:
+      0 0 25px rgba(0, 212, 255, 0.5),
+      0 0 35px rgba(139, 92, 246, 0.2);
+  }
+}
+
+/* BUTTON LIGHTING */
+
+button.primary {
+  position: relative;
+
+  box-shadow:
+    0 4px 20px rgba(0, 212, 255, 0.3);
+}
+
+button.primary:not(:disabled):hover {
+  box-shadow:
+    0 0 30px rgba(0, 212, 255, 0.6);
+}
+
+/* COACHING PANEL */
+
+#analysis {
+  border-color: rgba(139, 92, 246, 0.45);
+
+  box-shadow:
+    0 0 18px rgba(139, 92, 246, 0.12),
+    0 0 20px rgba(0, 212, 255, 0.08);
+}
+
+/* ACCESSIBLE ANIMATIONS */
+
+@media (prefers-reduced-motion: reduce) {
+
+  header h1,
+  #videoContainer {
+    animation: none;
+  }
+
+}
