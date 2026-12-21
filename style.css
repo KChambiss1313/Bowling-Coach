@@ -98,4 +98,203 @@ button:disabled {
   line-height: 1.4;
 }
 
+/* =====================================
+   BOWLING PERFORMANCE PRO
+   PHASE 1 - PROFESSIONAL THEME
+===================================== */
 
+:root {
+  --bg-main: #0B1120;
+  --bg-header: #111827;
+  --bg-card: #1E293B;
+
+  --cyan: #00D4FF;
+  --purple: #8B5CF6;
+
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+
+  --border-glow: rgba(0, 212, 255, 0.35);
+}
+
+/* MAIN BACKGROUND */
+
+body {
+  background: linear-gradient(
+    145deg,
+    #0B1120,
+    #10172A,
+    #080D19
+  );
+
+  color: var(--text-main);
+  min-height: 100vh;
+}
+
+/* HEADER */
+
+header {
+  background: linear-gradient(
+    135deg,
+    #111827,
+    #172554,
+    #111827
+  );
+
+  padding: 24px 16px;
+
+  border-bottom: 2px solid var(--cyan);
+
+  box-shadow:
+    0 4px 25px rgba(0, 212, 255, 0.15);
+}
+
+/* APP TITLE */
+
+header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 1px;
+
+  color: var(--cyan);
+
+  text-shadow:
+    0 0 18px rgba(0, 212, 255, 0.35);
+}
+
+/* APP SUBTITLE */
+
+header p {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-top: 6px;
+}
+
+/* VIDEO CONTAINER */
+
+#videoContainer {
+  border: 2px solid var(--cyan);
+  border-radius: 14px;
+
+  overflow: hidden;
+
+  box-shadow:
+    0 0 20px rgba(0, 212, 255, 0.2),
+    0 0 40px rgba(139, 92, 246, 0.1);
+}
+
+/* BUTTON STYLING */
+
+button {
+  border-radius: 10px;
+  padding: 12px 20px;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+/* PRIMARY BUTTON */
+
+button.primary {
+  background: linear-gradient(
+    135deg,
+    #00D4FF,
+    #00A6FF
+  );
+
+  color: #06111F;
+
+  box-shadow:
+    0 0 15px rgba(0, 212, 255, 0.3);
+}
+
+/* SECONDARY BUTTON */
+
+button.secondary {
+  background: #172554;
+  color: white;
+
+  border: 1px solid var(--cyan);
+}
+
+/* BUTTON HOVER */
+
+button:not(:disabled):hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 0 22px rgba(0, 212, 255, 0.4);
+}
+
+/* BUTTON PRESS */
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* ANALYSIS PANEL */
+
+#analysis {
+  background: linear-gradient(
+    145deg,
+    #111827,
+    #1E293B
+  );
+
+  border: 1px solid var(--border-glow);
+
+  border-radius: 14px;
+
+  padding: 20px;
+
+  box-shadow:
+    0 0 25px rgba(0, 212, 255, 0.08);
+
+  color: var(--text-main);
+
+  line-height: 1.7;
+}
+
+/* CONTROL AREA */
+
+#controls {
+  padding: 12px;
+
+  background: rgba(17, 24, 39, 0.65);
+
+  border-radius: 14px;
+
+  border: 1px solid rgba(0, 212, 255, 0.15);
+}
+
+/* MOBILE IMPROVEMENTS */
+
+@media (max-width: 600px) {
+
+  header h1 {
+    font-size: 23px;
+  }
+
+  button {
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+
+  #analysis {
+    padding: 15px;
+  }
+
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

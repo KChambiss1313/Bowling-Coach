@@ -40,6 +40,9 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
     const poses = await detector.estimatePoses(canvas, { flipHorizontal: false });
     const kps = poses && poses[0] ? poses[0].keypoints : null;
+    
+    // Capture the original video frame before drawing skeleton
+    const frameTensor = tf.browser.fromPixels(canvas);
 
     if (kps) {
       drawSkeletonRearView(ctx, kps);
@@ -76,8 +79,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
     }
 
     // Ball detection
-    const frameTensor = tf.browser.fromPixels(canvas);
-
+    
     let ball = null;
 
     if (window.detectBall) {
