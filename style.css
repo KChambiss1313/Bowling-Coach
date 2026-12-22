@@ -511,12 +511,14 @@ header p {
 header h1 {
   background: none;
   background-image: none;
+
   -webkit-text-fill-color: #FFFFFF;
   color: #FFFFFF;
+
+  font-weight: 800;
+  letter-spacing: 1px;
+
   animation: none;
 
-  text-shadow:
-    0 3px 8px #000000,
-    0 0 15px rgba(0, 212, 255, 0.9),
-    0 0 30px rgba(0, 212, 255, 0.5);
+  text-shadow: none;
 }
