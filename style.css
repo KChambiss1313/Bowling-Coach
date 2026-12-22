@@ -420,13 +420,8 @@ button.primary:not(:disabled):hover {
 header {
   position: relative;
 
-  background-image:
-    linear-gradient(
-      rgba(5, 10, 30, 0.35),
-      rgba(5, 10, 30, 0.65)
-    ),
-    url("bowling-banner.png");
-
+  background-image: url("bowling-banner.png");
+  background-color: #0B1120;
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
