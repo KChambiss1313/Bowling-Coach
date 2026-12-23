@@ -369,22 +369,27 @@ function generateFeedbackRearView(m) {
   let improvements = [];
   let practiceFocus = [];
 
-  // Approach Path
+ // Approach Path
+// Horizontal ankle movement is a preliminary measurement.
+// It does not independently establish lane drift.
 
-  if (m.drift != null) {
-    if (Math.abs(m.drift) <= 20) {
-      strengths.push("Straight approach path toward the foul line.");
-    } else if (m.drift > 20) {
-      improvements.push("You drift left during the approach. Focus on walking directly toward your target."
-      );
-      practiceFocus.push("Walk-the-Line Drill");
-    } else {
-      improvements.push(
-        "You drift right during the approach. Work on maintaining a straighter path to the line."
-      );
-      practiceFocus.push("Walk-the-Line Drill");
-    }
+if (m.drift != null) {
+
+  if (Math.abs(m.drift) <= 20) {
+
+    strengths.push(
+      "Limited horizontal ankle movement detected in the video."
+    );
+
+  } else {
+
+    practiceFocus.push(
+      "Review approach alignment from a fixed rear camera position"
+    );
+
   }
+
+} 
 
   // Swing plane
 
