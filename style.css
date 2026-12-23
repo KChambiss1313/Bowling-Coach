@@ -594,3 +594,55 @@ header h1 {
   }
 
 }
+
+/* =====================================
+   PHASE 3 - SHOT COMPARISON POLISH
+===================================== */
+
+#comparePanel {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 14px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+#comparePanel select {
+  width: 105px;
+  max-width: 100%;
+  min-width: 0;
+
+  padding: 10px 8px;
+
+  background: #172554;
+  color: #FFFFFF;
+
+  border: 1px solid var(--cyan);
+  border-radius: 8px;
+
+  font-size: 13px;
+}
+
+#comparePanel button {
+  display: block;
+  width: auto;
+  margin: 14px auto 0;
+
+  padding: 10px 18px;
+  border-radius: 9px;
+
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.2);
+}
+
+@media (max-width: 600px) {
+
+  #comparePanel {
+    padding: 12px;
+    text-align: center;
+  }
+
+  #comparePanel select {
+    width: 44%;
+    max-width: 150px;
+  }
+}
