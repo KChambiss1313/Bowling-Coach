@@ -107,9 +107,15 @@ if (ankle && ankle.score > 0.4) {
   video.pause();
 
   const drift = computeFootDrift(ankleXs);
+
   const swingAvg = average(swingAngles);
+
+  const swingVariability = calculateSwingVariability(swingAngles);
+
   const offsetAvg = average(shoulderHipOffsets);
+
   const shoulderAvg = average(shoulderAngles);
+
   const ballPathText = analyzeBallPath(ballPath);
 
   const shot = {
@@ -120,6 +126,8 @@ if (ankle && ankle.score > 0.4) {
     drift,
 
     swingAvg,
+
+    swingVariability,
 
     offsetAvg,
 
@@ -146,12 +154,13 @@ if (ankle && ankle.score > 0.4) {
   return {
     drift,
     swingAvg,
+    swingVariability,
     offsetAvg,
     shoulderAvg,
     releaseWristX,
     targetX,
     ballPathText
-  };
+  };  
 }
 
 // --- helpers ---
@@ -378,6 +387,23 @@ function computeFootDrift(ankleXs) {
 function average(arr) {
   if (!arr || !arr.length) return null;
   return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+
+function calculateSwingVariability(angles) {
+
+  if (!angles || angles.length < 5) {
+    return null;
+  }
+
+  const avg = average(angles);
+
+  const squaredDifferences = angles.map(angle => {
+    return Math.pow(angle - avg, 2);
+  });
+
+  const variance = average(squaredDifferences);
+
+  return Math.sqrt(variance);
 }
 
 function analyzeBallPath(path) {
