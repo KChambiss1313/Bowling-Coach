@@ -352,6 +352,45 @@
       <pre id="compareResults"></pre>
     </div>
 
+<!-- =====================================
+     SHOT REPLAY CENTER
+===================================== -->
+
+<section id="replayPanel">
+
+  <h3>🎥 Shot Replay Center</h3>
+
+  <p>Select a recorded shot to review your technique.</p>
+
+  <label for="replaySelect">Recorded Shots:</label>
+
+  <select id="replaySelect" disabled>
+    <option value="">No recordings available</option>
+  </select>
+
+  <video
+    id="replayVideo"
+    controls
+    playsinline
+    preload="metadata">
+  </video>
+
+  <div id="replayControls">
+
+    <label for="playbackSpeed">
+      Playback Speed:
+    </label>
+
+    <select id="playbackSpeed" disabled>
+      <option value="1">Normal (1x)</option>
+      <option value="0.5">Slow (0.5x)</option>
+      <option value="0.25">Super Slow (0.25x)</option>
+    </select>
+
+  </div>
+
+</section>
+
   </main>
   
   <!-- TFJS + Pose Detection -->

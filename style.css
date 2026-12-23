@@ -646,3 +646,126 @@ header h1 {
     max-width: 150px;
   }
 }
+
+/* =====================================
+   PHASE 5 - SHOT REPLAY CENTER
+===================================== */
+
+#replayPanel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  background: linear-gradient(
+    145deg,
+    #111827,
+    #1E293B
+  );
+
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 14px;
+
+  padding: 20px;
+
+  box-shadow:
+    0 0 20px rgba(0, 212, 255, 0.12);
+}
+
+/* REPLAY TITLE */
+
+#replayPanel h3 {
+  color: #00D4FF;
+  font-size: 20px;
+  text-align: center;
+  margin: 0 0 12px;
+}
+
+/* REPLAY DESCRIPTION */
+
+#replayPanel p {
+  color: #94A3B8;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* DROPDOWN CONTROLS */
+
+#replayPanel select {
+  box-sizing: border-box;
+  max-width: 100%;
+
+  background: #172554;
+  color: white;
+
+  border: 1px solid #00D4FF;
+  border-radius: 8px;
+
+  padding: 10px;
+  margin: 10px 0;
+}
+
+/* VIDEO PLAYER */
+
+#replayVideo {
+  display: block;
+  width: 100%;
+  max-width: 700px;
+  height: auto;
+
+  margin: 15px auto;
+
+  background: black;
+
+  border: 2px solid #00D4FF;
+  border-radius: 12px;
+
+  box-sizing: border-box;
+}
+
+/* HIDE PLAYER UNTIL A VIDEO IS SELECTED */
+
+#replayVideo:not([src]) {
+  display: none;
+}
+
+/* PLAYBACK CONTROLS */
+
+#replayControls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* DESKTOP LAYOUT */
+
+@media (min-width: 769px) {
+
+  #replayPanel {
+    grid-column: 1 / -1;
+  }
+
+}
+
+/* MOBILE LAYOUT */
+
+@media (max-width: 768px) {
+
+  #replayPanel {
+    padding: 12px;
+  }
+
+  #replayPanel h3 {
+    font-size: 18px;
+  }
+
+  #replayPanel select {
+    font-size: 13px;
+  }
+
+  #replayVideo {
+    width: 100%;
+  }
+
+}

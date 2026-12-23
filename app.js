@@ -3,6 +3,11 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let lastShotBlob = null;
 
+// Store the 10 most recent video recordings
+const recordedShots = [];
+
+window.recordedShots = recordedShots;
+
 const preview = document.getElementById('preview');
 const zoomControls = document.getElementById('zoomControls');
 const zoomSlider = document.getElementById('zoomSlider');
@@ -134,13 +139,35 @@ recordBtn.addEventListener('click', () => {
   };
 
   mediaRecorder.onstop = () => {
-    lastShotBlob = new Blob(recordedChunks, { type: 'video/webm' });
-    saveClipBtn.disabled = false;
-    analyzeBtn.disabled = false;
-    analysisDiv.textContent = "";
-    overlayText.textContent = "";
-    analyzeShot(lastShotBlob);
-  };
+
+  lastShotBlob = new Blob(recordedChunks, {
+    type: mediaRecorder.mimeType || 'video/webm'
+  });
+
+  // Save recording to session history
+  recordedShots.push({
+    id: Date.now(),
+    timestamp: new Date().toLocaleTimeString(),
+    blob: lastShotBlob
+  });
+
+  // Keep only the 10 newest recordings
+  if (recordedShots.length > 10) {
+    recordedShots.shift();
+  }
+
+  console.log("Recorded Video History:", recordedShots);
+  
+  refreshReplayShots();
+
+  saveClipBtn.disabled = false;
+  analyzeBtn.disabled = false;
+
+  analysisDiv.textContent = "";
+  overlayText.textContent = "";
+
+  analyzeShot(lastShotBlob);
+};
 
   mediaRecorder.start();
 
@@ -440,3 +467,91 @@ function compareShots() {
       compareBtn.addEventListener('click', compareShots);
     }
   });
+
+// =====================================
+// PHASE 5 - SHOT REPLAY CENTER
+// =====================================
+
+// Update the recorded shots dropdown
+function refreshReplayShots() {
+
+  const replaySelect = document.getElementById('replaySelect');
+
+  if (!replaySelect) return;
+
+  replaySelect.innerHTML = '';
+
+  if (recordedShots.length === 0) {
+
+    replaySelect.add(
+      new Option('No recordings available', '')
+    );
+
+    replaySelect.disabled = true;
+    return;
+  }
+
+  recordedShots.forEach((shot, index) => {
+
+    const label = `Shot ${index + 1} (${shot.timestamp})`;
+
+    replaySelect.add(
+      new Option(label, index)
+    );
+
+  });
+
+  replaySelect.disabled = false;
+
+  // Automatically select the newest recording
+  replaySelect.value = recordedShots.length - 1;
+
+  loadReplayShot();
+
+}
+
+// =====================================
+// SHOT REPLAY PLAYER
+// =====================================
+
+const replaySelect = document.getElementById('replaySelect');
+const replayVideo = document.getElementById('replayVideo');
+const playbackSpeed = document.getElementById('playbackSpeed');
+
+let replayVideoURL = null;
+
+// Load the selected recording
+function loadReplayShot() {
+
+  const index = Number(replaySelect.value);
+  const shot = recordedShots[index];
+
+  if (!shot) return;
+
+  replayVideo.pause();
+
+  // Release the previous video URL
+  if (replayVideoURL) {
+    URL.revokeObjectURL(replayVideoURL);
+  }
+
+  replayVideoURL = URL.createObjectURL(shot.blob);
+
+  replayVideo.src = replayVideoURL;
+  replayVideo.load();
+
+  playbackSpeed.disabled = false;
+  playbackSpeed.value = "1";
+  replayVideo.playbackRate = 1;
+}
+
+// Change recordings
+replaySelect.addEventListener('change', loadReplayShot);
+
+// Slow-motion playback
+playbackSpeed.addEventListener('change', () => {
+
+  replayVideo.playbackRate = Number(playbackSpeed.value);
+
+});
+
