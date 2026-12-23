@@ -437,10 +437,23 @@ function generateFeedbackRearView(m) {
 
   // Ball path
 
-  if (m.ballPathText.includes("straight")) {
-    strengths.push("Ball path remained relatively straight.");
+  if (m.ballPathText === "Ball path not clearly detected.") {
+    
+    // Missing tracking data is not a bowling mistake.
+    // Do not count this as a technique problem.
+
+    practiceFocus.push("Improve camera view for ball tracking");
+  
+  } else if (m.ballPathText.includes("straight")) {
+
+    strengths.push(
+      "The detected ball path remained relatively straight."
+    );
+
   } else {
-    improvements.push("" + m.ballPathText);
+
+    improvements.push(m.ballPathText);
+
   }
 
   let report = "BOWLING COACH REPORT\n";
