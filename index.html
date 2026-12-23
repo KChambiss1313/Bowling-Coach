@@ -298,6 +298,50 @@
 
 }
 
+/* =====================================
+   PHASE 5 - SIDE-BY-SIDE REPLAY LAYOUT
+===================================== */
+
+/* Large desktop screens */
+
+@media (min-width: 1150px) {
+
+  main {
+    display: grid;
+
+    grid-template-columns:
+      160px
+      minmax(0, 1fr)
+      230px
+      300px;
+
+    gap: 16px;
+    align-items: start;
+  }
+
+  #videoContainer,
+  #zoomControls {
+    grid-column: 1 / -1;
+  }
+
+  #controls {
+    grid-column: 1;
+  }
+
+  #analysis {
+    grid-column: 2;
+  }
+
+  #comparePanel {
+    grid-column: 3;
+  }
+
+  #replayPanel {
+    grid-column: 4;
+  }
+
+}
+
 </style>
   </head>
 
