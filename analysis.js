@@ -50,8 +50,14 @@ async function analyzeVideoRearView(video, canvas, ctx) {
       const by = {};
       kps.forEach(k => (by[k.name] = k));
 
-      const ankle = by['right_ankle'] || by['left_ankle'];
-      if (ankle && ankle.score > 0.4) ankleXs.push(ankle.x);
+ // Track the same ankle throughout the approach.
+// Ignore frames where detection confidence is low.
+
+const ankle = by['right_ankle'];
+
+if (ankle && ankle.score > 0.4) {
+  ankleXs.push(ankle.x);
+} 
 
       const swingAngle = swingPlaneAngle(kps);
       if (swingAngle != null) swingAngles.push(swingAngle);
