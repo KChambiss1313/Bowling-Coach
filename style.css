@@ -534,3 +534,63 @@ header h1 {
   background: none;
   animation: none;
 }
+
+/* =====================================
+   MOBILE LAYOUT REFINEMENT
+   PHASE 3
+===================================== */
+
+@media (max-width: 600px) {
+
+  /* Compact two-column button layout */
+
+  #controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  /* Smaller, consistent buttons */
+
+  #controls button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.3;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+}
+
+/* =====================================
+   PHASE 3 - MOBILE BUTTON POLISH
+===================================== */
+
+@media (max-width: 600px) {
+
+  #controls {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #controls button {
+    min-height: 46px;
+    padding: 10px 8px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    border-radius: 10px;
+
+    letter-spacing: 0.2px;
+  }
+
+  #controls button:active {
+    transform: scale(0.96);
+  }
+
+}
