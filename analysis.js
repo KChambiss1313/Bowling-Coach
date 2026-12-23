@@ -324,15 +324,42 @@ function swingPlaneAngle(keypoints) {
   const by = {};
   keypoints.forEach(k => (by[k.name] = k));
 
-  const shoulder = by['right_shoulder'] || by['left_shoulder'];
-  const wrist = by['right_wrist'] || by['left_wrist'];
+  const rightShoulder = by['right_shoulder'];
+  const rightWrist = by['right_wrist'];
 
-  if (!shoulder ||
-    !wrist ||
-    shoulder.score < 0.4 ||
-    wrist.score < 0.4
-  ) {
+  const leftShoulder = by['left_shoulder'];
+  const leftWrist = by['left_wrist'];
+
+  let shoulder = null;
+  let wrist = null;
+
+  // Prefer the arm with the strongest detection confidence
+
+  const rightConfidence =
+    rightShoulder && rightWrist
+      ? Math.min(rightShoulder.score, rightWrist.score)
+      : 0;
+
+  const leftConfidence =
+    leftShoulder && leftWrist
+      ? Math.min(leftShoulder.score, leftWrist.score)
+      : 0;
+
+  if (rightConfidence >= leftConfidence &&
+      rightConfidence >= 0.4) {
+
+    shoulder = rightShoulder;
+    wrist = rightWrist;
+
+  } else if (leftConfidence >= 0.4) {
+
+    shoulder = leftShoulder;
+    wrist = leftWrist;
+
+  } else {
+
     return null;
+
   }
 
   const dx = wrist.x - shoulder.x;
@@ -483,7 +510,18 @@ if (m.releaseWristX != null) {
 
   report += "OVERALL ASSESSMENT\n";
 
-  if (improvements.length === 0) {
+const validMeasurements = [
+  m.swingAvg,
+  m.shoulderAvg,
+  m.offsetAvg
+].filter(value => Number.isFinite(value)).length;
+
+const hasReliableMeasurements = validMeasurements >= 2;
+
+if (!hasReliableMeasurements) {
+  report +=
+    "Insufficient body tracking for a reliable assessment. Try recording again with the entire bowler visible.\n\n";
+} else if (improvements.length === 0) {
     report +=
       "Excellent. Your approach shows strong fundamentals and consistent mechanics.\n\n";
   } else if (improvements.length <= 2) {
