@@ -3,6 +3,11 @@ let poseDetector = null;
 const shotHistory = [];
 window.shotHistory = shotHistory;
 
+// Bowling hand selection
+// Temporary setting until we add a user-facing selector
+
+let throwingHand = "right";
+
 async function initPoseDetector() {
   if (poseDetector) return poseDetector;
   poseDetector = await poseDetection.createDetector(
@@ -70,7 +75,8 @@ if (ankle && ankle.score > 0.4) {
         shoulderAngles.push(shoulderAngle);
       }
 
-      const wrist = by['right_wrist'] || by['left_wrist'];
+      // Track the selected throwing hand consistently
+      const wrist = by[throwingHand + '_wrist'];
 
       if (wrist && wrist.score > 0.4) {
 
@@ -333,42 +339,18 @@ function swingPlaneAngle(keypoints) {
   const by = {};
   keypoints.forEach(k => (by[k.name] = k));
 
-  const rightShoulder = by['right_shoulder'];
-  const rightWrist = by['right_wrist'];
+  // Follow the selected throwing arm
+  const shoulder = by[throwingHand + '_shoulder'];
+  const wrist = by[throwingHand + '_wrist'];
 
-  const leftShoulder = by['left_shoulder'];
-  const leftWrist = by['left_wrist'];
-
-  let shoulder = null;
-  let wrist = null;
-
-  // Prefer the arm with the strongest detection confidence
-
-  const rightConfidence =
-    rightShoulder && rightWrist
-      ? Math.min(rightShoulder.score, rightWrist.score)
-      : 0;
-
-  const leftConfidence =
-    leftShoulder && leftWrist
-      ? Math.min(leftShoulder.score, leftWrist.score)
-      : 0;
-
-  if (rightConfidence >= leftConfidence &&
-      rightConfidence >= 0.4) {
-
-    shoulder = rightShoulder;
-    wrist = rightWrist;
-
-  } else if (leftConfidence >= 0.4) {
-
-    shoulder = leftShoulder;
-    wrist = leftWrist;
-
-  } else {
-
+  // Ignore unreliable detections
+  if (
+    !shoulder ||
+    !wrist ||
+    shoulder.score < 0.4 ||
+    wrist.score < 0.4
+  ) {
     return null;
-
   }
 
   const dx = wrist.x - shoulder.x;
