@@ -769,3 +769,39 @@ header h1 {
   }
 
 }
+
+/* =====================================
+   PHASE 5 - SCROLLABLE SHOT COMPARISON
+===================================== */
+
+#compareResults {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding: 10px;
+  margin-top: 15px;
+
+  background: rgba(11, 17, 32, 0.6);
+  border-radius: 8px;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  scrollbar-width: thin;
+  scrollbar-color: #00D4FF #172554;
+}
+
+/* MOBILE ADJUSTMENTS */
+
+@media (max-width: 768px) {
+
+  #compareResults {
+    max-height: 220px;
+    font-size: 12px;
+  }
+
+}
