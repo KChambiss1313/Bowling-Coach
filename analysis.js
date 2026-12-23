@@ -421,19 +421,28 @@ function generateFeedbackRearView(m) {
     }
   }
 
-  // Release Point
+// Release Point
+// Wrist position is not yet a confirmed ball release.
 
-  if (m.releaseWristX != null) {
+if (m.releaseWristX != null) {
 
-    const diff = m.releaseWristX - m.targetX;
-    if (Math.abs(diff) <= 15) {
-      strengths.push("Release point tracks closely with the target line.");
-    } else if (diff > 15) {
-      improvements.push("Release occurs left of the target line. Check swing direction and foot alignment.");
-    } else {
-      improvements.push("Release occurs right of the target line. Focus on keeping the hand behind the ball.");
-    }
+  const diff = m.releaseWristX - m.targetX;
+
+  if (Math.abs(diff) <= 15) {
+
+    strengths.push(
+      "Wrist position remained near the camera centerline."
+    );
+
+  } else {
+
+    practiceFocus.push(
+      "Review wrist alignment using a consistent rear camera angle"
+    );
+
   }
+
+}
 
   // Ball path
 
