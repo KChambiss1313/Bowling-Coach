@@ -1,4 +1,4 @@
-let poseDetector = null;
+window.__bowlingPoseDetector = window.__bowlingPoseDetector ?? null;
 
 const shotHistory = [];
 window.shotHistory = shotHistory;
@@ -110,15 +110,15 @@ class OneEuroFilter2D {
 
 async function initPoseDetector(options = {}) {
   if (typeof window.initPoseDetector === "function" && window.initPoseDetector !== initPoseDetector) {
-    poseDetector = await window.initPoseDetector(options);
-    return poseDetector;
+    window.__bowlingPoseDetector = await window.initPoseDetector(options);
+    return window.__bowlingPoseDetector;
   }
-  if (poseDetector) return poseDetector;
-  poseDetector = await poseDetection.createDetector(
+  if (window.__bowlingPoseDetector) return window.__bowlingPoseDetector;
+  window.__bowlingPoseDetector = await poseDetection.createDetector(
     poseDetection.SupportedModels.MoveNet,
     { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
   );
-  return poseDetector;
+  return window.__bowlingPoseDetector;
 }
 
 async function estimateFrameKeypoints(source, options = {}) {
