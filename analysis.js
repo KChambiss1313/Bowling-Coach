@@ -9,6 +9,89 @@ let throwingHand = "right";
 
 const MIN_KP_SCORE = 0.5;
 
+/**
+ * 1D One Euro filter for low-latency smoothing of noisy signals.
+ * - minCutoff: lower = smoother when slow (reduces jitter)
+ * - beta: higher = less lag during fast motion (downswing, release, ball roll)
+ * - dCutoff: cutoff for derivative (velocity) smoothing
+ */
+class OneEuroFilter1D {
+  constructor({ minCutoff = 1.2, beta = 0.04, dCutoff = 1.0 } = {}) {
+    this.minCutoff = minCutoff;
+    this.beta = beta;
+    this.dCutoff = dCutoff;
+    this.xPrev = null;
+    this.dxPrev = 0;
+    this.tPrev = null;
+  }
+
+  reset() {
+    this.xPrev = null;
+    this.dxPrev = 0;
+    this.tPrev = null;
+  }
+
+  static alpha(cutoff, dt) {
+    const tau = 1.0 / (2 * Math.PI * cutoff);
+    return 1.0 / (1.0 + tau / Math.max(1e-5, dt));
+  }
+
+  filter(x, t) {
+    if (!Number.isFinite(x) || !Number.isFinite(t)) {
+      return this.xPrev;
+    }
+
+    if (this.xPrev === null || this.tPrev === null) {
+      this.xPrev = x;
+      this.dxPrev = 0;
+      this.tPrev = t;
+      return x;
+    }
+
+    const dt = t - this.tPrev;
+    // If timestamps go backward or have a large gap, reset filter state
+    if (dt <= 0 || dt > 0.5) {
+      this.xPrev = x;
+      this.dxPrev = 0;
+      this.tPrev = t;
+      return x;
+    }
+
+    const dx = (x - this.xPrev) / dt;
+    const aDeriv = OneEuroFilter1D.alpha(this.dCutoff, dt);
+    const dxHat = aDeriv * dx + (1 - aDeriv) * this.dxPrev;
+
+    const cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
+    const a = OneEuroFilter1D.alpha(cutoff, dt);
+    const xHat = a * x + (1 - a) * this.xPrev;
+
+    this.xPrev = xHat;
+    this.dxPrev = dxHat;
+    this.tPrev = t;
+
+    return xHat;
+  }
+}
+
+class OneEuroFilter2D {
+  constructor(opts = {}) {
+    this.fx = new OneEuroFilter1D(opts);
+    this.fy = new OneEuroFilter1D(opts);
+  }
+
+  reset() {
+    this.fx.reset();
+    this.fy.reset();
+  }
+
+  filter(x, y, t) {
+    return {
+      x: this.fx.filter(x, t),
+      y: this.fy.filter(y, t)
+    };
+  }
+}
+
 async function initPoseDetector() {
   if (poseDetector) return poseDetector;
   poseDetector = await poseDetection.createDetector(
@@ -82,6 +165,18 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   const slideAnkleName = getSlideAnkleName(throwingHand);
   const wristName = `${throwingHand}_wrist`;
 
+  // Separate One Euro filters for wrist and ball
+  const wristFilter = new OneEuroFilter2D({
+    minCutoff: 1.3,
+    beta: 0.05,
+    dCutoff: 1.0
+  });
+  const ballFilter = new OneEuroFilter2D({
+    minCutoff: 1.0,
+    beta: 0.06,
+    dCutoff: 1.0
+  });
+
   const ankleXs = [];
   const shoulderHipOffsets = [];
   const shoulderAngles = [];
@@ -149,8 +244,20 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
       const wrist = by[wristName];
       if (wrist && wrist.score >= MIN_KP_SCORE) {
-        wristPoint = { x: wrist.x, y: wrist.y, score: wrist.score, t };
+        const smoothedWrist = wristFilter.filter(wrist.x, wrist.y, t);
+        wristPoint = {
+          x: smoothedWrist.x,
+          y: smoothedWrist.y,
+          rawX: wrist.x,
+          rawY: wrist.y,
+          score: wrist.score,
+          t
+        };
+      } else {
+        wristFilter.reset();
       }
+    } else {
+      wristFilter.reset();
     }
 
     let ballPoint = null;
@@ -161,10 +268,21 @@ async function analyzeVideoRearView(video, canvas, ctx) {
         Math.hypot(ball.cx - prevBall.x, ball.cy - prevBall.y) <= maxJumpPx * 1.4;
 
       if (distOk) {
-        ballPoint = { x: ball.cx, y: ball.cy, t };
+        const smoothedBall = ballFilter.filter(ball.cx, ball.cy, t);
+        ballPoint = {
+          x: smoothedBall.x,
+          y: smoothedBall.y,
+          rawX: ball.cx,
+          rawY: ball.cy,
+          t
+        };
         ballPath.push(ballPoint);
+      } else {
+        ballFilter.reset();
       }
       drawBall(ctx, ball);
+    } else {
+      ballFilter.reset();
     }
 
     framesData.push({
