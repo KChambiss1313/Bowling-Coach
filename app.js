@@ -298,6 +298,10 @@ recordBtn.addEventListener('click', () => {
   };
 
   mediaRecorder.onstop = () => {
+    const recordedDurationSec = recordStartTime
+      ? Math.max(1, (performance.now() - recordStartTime) / 1000)
+      : 6;
+    
     const blobType = mediaRecorder.mimeType || mimeType || 'video/webm';
     lastShotBlob = new Blob(recordedChunks, { type: blobType });
 
@@ -323,7 +327,7 @@ recordBtn.addEventListener('click', () => {
     analysisDiv.textContent = "";
     overlayText.textContent = "";
 
-    analyzeShot(lastShotBlob, lastShotId);
+    analyzeShot(lastShotBlob, lastShotId, recordedDurationSec);
   };
 
   mediaRecorder.start(250);
@@ -360,7 +364,8 @@ saveClipBtn.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-async function analyzeShot(blob, shotId = null) {
+async function analyzeShot(blob, shotId = null, fallbackDurationSec = 6) {
+  if (!blob) return;
   analyzeBtn.disabled = true;
   analysisDiv.textContent = "Preparing video...";
 
@@ -372,19 +377,24 @@ async function analyzeShot(blob, shotId = null) {
     console.log("Recorded video size:", blob.size);
     console.log("Recorded video type:", blob.type);
 
+    offVideo.__fallbackDuration =
+      Number.isFinite(fallbackDurationSec) && fallbackDurationSec > 0
+        ? fallbackDurationSec
+        : 6;
+      
     offVideo.src = videoURL;
     offVideo.muted = true;
     offVideo.playsInline = true;
     offVideo.preload = "auto";
+    offVideo.load();
 
-    // Wait for video metadata, but detect loading failures.
+  // Wait for video metadata, but detect loading failures.
     await Promise.race([
       new Promise((resolve, reject) => {
         offVideo.onloadedmetadata = resolve;
         offVideo.onerror = () => {
           reject(new Error("Recorded video could not be loaded"));
         };
-        offVideo.load();
       }),
       new Promise((_, reject) => {
         setTimeout(() => {
@@ -451,7 +461,7 @@ function refreshShotSelectors() {
   const a = document.getElementById('shotA');
   const b = document.getElementById('shotB');
 
-  if (!a || !b) return;
+  if (!a || !b) return;  
 
   a.innerHTML = '';
   b.innerHTML = '';
