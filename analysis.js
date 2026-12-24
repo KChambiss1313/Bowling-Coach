@@ -197,7 +197,12 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
   const activeHand = getThrowingHand();
   const frameCount = 48;
-  const duration = video.duration || 1;
+  const duration =
+  Number.isFinite(video.duration) && video.duration > 0
+    ? video.duration
+    : (Number.isFinite(video.__fallbackDuration) && video.__fallbackDuration > 0
+        ? video.__fallbackDuration
+        : 6);
   const step = duration / frameCount;
 
   const slideAnkleName = getSlideAnkleName(activeHand);
@@ -723,13 +728,13 @@ function seekVideo(video, time) {
 
     const onError = () => {
       cleanup();
-      reject(new Error("Video frame could not be loaded"));
+      resolve();
     };
 
     timeout = setTimeout(() => {
       cleanup();
-      reject(new Error("Video frame seeking timed out"));
-    }, 10000);
+      resolve();
+    }, 1000);
 
     video.addEventListener("seeked", onSeeked);
     video.addEventListener("loadeddata", onLoaded);
