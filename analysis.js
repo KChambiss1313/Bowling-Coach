@@ -492,6 +492,26 @@ function detectReleasePoint(
   };
 }
 
+function resolveReleasePointForShot(shot, validPoints) {
+  if (!shot || !Number.isFinite(shot.releaseWristX)) return null;
+  if (Number.isFinite(shot.releaseY)) {
+    return { x: shot.releaseWristX, y: shot.releaseY };
+  }
+  if (Number.isFinite(shot.releaseTime) && validPoints && validPoints.length) {
+    const closest = validPoints.reduce((best, pt) => {
+      if (!Number.isFinite(pt.t)) return best;
+      if (!best || !Number.isFinite(best.t)) return pt;
+      return Math.abs(pt.t - shot.releaseTime) < Math.abs(best.t - shot.releaseTime)
+        ? pt
+        : best;
+    }, null);
+    if (closest) {
+      return { x: shot.releaseWristX, y: closest.y };
+    }
+  }
+  return null;
+}
+
 /**
  * Redraws a saved shot's smoothed ball trajectory from window.shotHistory.
  * @param {CanvasRenderingContext2D} ctx
@@ -524,23 +544,7 @@ function redrawShotTrajectory(ctx, shotOrIndex, options = {}) {
   );
   if (validPoints.length < 2) return false;
 
-  let releasePoint = null;
-  if (Number.isFinite(shot.releaseWristX)) {
-    if (Number.isFinite(shot.releaseY)) {
-      releasePoint = { x: shot.releaseWristX, y: shot.releaseY };
-    } else if (Number.isFinite(shot.releaseTime)) {
-      const closest = validPoints.reduce((best, pt) => {
-        if (!Number.isFinite(pt.t)) return best;
-        if (!best || !Number.isFinite(best.t)) return pt;
-        return Math.abs(pt.t - shot.releaseTime) < Math.abs(best.t - shot.releaseTime)
-          ? pt
-          : best;
-      }, null);
-      if (closest) {
-        releasePoint = { x: shot.releaseWristX, y: closest.y };
-      }
-    }
-  }
+  const releasePoint = resolveReleasePointForShot(shot, validPoints);
 
   ctx.save();
   ctx.lineWidth = lineWidth;
@@ -579,7 +583,105 @@ function redrawShotTrajectory(ctx, shotOrIndex, options = {}) {
   return true;
 }
 
+/**
+ * Redraws multiple past shot trajectories together on one canvas so you can
+ * compare consistency and drift across shots at a glance.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<Object>} [shots=shotHistory]
+ * @param {Object} [options]
+ * @param {boolean} [options.clear=true] - Clear canvas before drawing
+ * @param {number} [options.maxShots=10] - Maximum recent shots to render
+ * @param {string} [options.historyStrokeStyle="rgba(148, 163, 184, 0.55)"]
+ * @param {number} [options.historyLineWidth=2.5]
+ * @param {string} [options.latestStrokeStyle="#00D4FF"]
+ * @param {number} [options.latestLineWidth=4]
+ * @param {boolean} [options.showReleaseMarkers=true]
+ * @returns {number} Number of shot trajectories drawn
+ */
+function redrawShotHistoryOverlay(ctx, shots = shotHistory, options = {}) {
+  if (!ctx || !ctx.canvas) return 0;
+
+  const {
+    clear = true,
+    maxShots = 10,
+    historyStrokeStyle = "rgba(148, 163, 184, 0.55)",
+    historyLineWidth = 2.5,
+    latestStrokeStyle = "#00D4FF",
+    latestLineWidth = 4,
+    showReleaseMarkers = true
+  } = options;
+
+  if (clear) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
+  const list = Array.isArray(shots) ? shots : shotHistory;
+  if (!list.length) return 0;
+
+  const limit = Number.isFinite(maxShots) && maxShots > 0 ? Math.floor(maxShots) : list.length;
+  const visibleShots = list.slice(-limit);
+  let drawnCount = 0;
+
+  for (let idx = 0; idx < visibleShots.length; idx++) {
+    const shot = visibleShots[idx];
+    if (!shot || !Array.isArray(shot.ballTrack)) continue;
+
+    const validPoints = shot.ballTrack.filter(
+      p => p && Number.isFinite(p.x) && Number.isFinite(p.y)
+    );
+    if (validPoints.length < 2) continue;
+
+    const isLatest = idx === visibleShots.length - 1;
+    const strokeStyle = isLatest ? latestStrokeStyle : historyStrokeStyle;
+    const lineWidth = isLatest ? latestLineWidth : historyLineWidth;
+
+    ctx.save();
+    ctx.lineWidth = lineWidth;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = strokeStyle;
+
+    ctx.beginPath();
+    ctx.moveTo(validPoints[0].x, validPoints[0].y);
+    for (let i = 1; i < validPoints.length; i++) {
+      ctx.lineTo(validPoints[i].x, validPoints[i].y);
+    }
+    ctx.stroke();
+
+    if (isLatest) {
+      ctx.fillStyle = strokeStyle;
+      for (let i = 0; i < validPoints.length; i++) {
+        const pt = validPoints[i];
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (showReleaseMarkers) {
+      const releasePoint = resolveReleasePointForShot(shot, validPoints);
+      if (
+        releasePoint &&
+        Number.isFinite(releasePoint.x) &&
+        Number.isFinite(releasePoint.y)
+      ) {
+        ctx.strokeStyle = isLatest ? "orange" : "rgba(251, 146, 60, 0.55)";
+        ctx.lineWidth = isLatest ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(releasePoint.x, releasePoint.y, isLatest ? 8 : 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+    drawnCount++;
+  }
+
+  return drawnCount;
+}
+
 window.redrawShotTrajectory = redrawShotTrajectory;
+window.redrawShotHistoryOverlay = redrawShotHistoryOverlay;
 
 // --- helpers ---
 
