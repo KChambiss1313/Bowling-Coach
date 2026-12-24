@@ -35,6 +35,28 @@
       background: transparent;
     }
 
+    .hand-selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      font-size: 12px;
+      color: #94A3B8;
+      text-align: center;
+    }
+
+    #throwingHandSelect {
+      width: 100%;
+      padding: 9px 10px;
+      background: #172554;
+      color: #FFFFFF;
+      border: 1px solid #00D4FF;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     /* =====================================
        PHASE 3 - RESPONSIVE LAYOUT
     ===================================== */
@@ -127,6 +149,10 @@
         grid-template-columns: 1fr 1fr;
         gap: 0.5rem;
         margin-top: 0.5rem;
+      }
+
+      .hand-selector-group {
+        grid-column: 1 / -1;
       }
 
       #controls button {
@@ -279,6 +305,14 @@
     </div>
 
     <div id="controls">
+      <div class="hand-selector-group">
+        <label for="throwingHandSelect">Throwing Hand</label>
+        <select id="throwingHandSelect" aria-label="Throwing hand">
+          <option value="right" selected>Right-Handed</option>
+          <option value="left">Left-Handed</option>
+        </select>
+      </div>
+
       <button id="startCameraBtn" class="secondary">Use Camera</button>
       <button id="recordBtn" class="primary" style="display:none;">
         Record Shot

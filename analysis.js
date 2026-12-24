@@ -3,9 +3,25 @@ let poseDetector = null;
 const shotHistory = [];
 window.shotHistory = shotHistory;
 
-// Bowling hand selection
-// Temporary setting until we add a user-facing selector
-let throwingHand = "right";
+// Bowling hand selection ("right" or "left")
+let throwingHand = window.throwingHand === "left" ? "left" : "right";
+window.throwingHand = throwingHand;
+
+function setThrowingHand(hand) {
+  throwingHand = hand === "left" ? "left" : "right";
+  window.throwingHand = throwingHand;
+  return throwingHand;
+}
+
+function getThrowingHand() {
+  if (window.throwingHand === "left" || window.throwingHand === "right") {
+    throwingHand = window.throwingHand;
+  }
+  return throwingHand;
+}
+
+window.setThrowingHand = setThrowingHand;
+window.getThrowingHand = getThrowingHand;
 
 const MIN_KP_SCORE = 0.5;
 
@@ -179,12 +195,13 @@ async function analyzeVideoRearView(video, canvas, ctx) {
     window.resetBallTrackerState();
   }
 
+  const activeHand = getThrowingHand();
   const frameCount = 48;
   const duration = video.duration || 1;
   const step = duration / frameCount;
 
-  const slideAnkleName = getSlideAnkleName(throwingHand);
-  const wristName = `${throwingHand}_wrist`;
+  const slideAnkleName = getSlideAnkleName(activeHand);
+  const wristName = `${activeHand}_wrist`;
 
   // Separate One Euro filters for wrist and ball
   const wristFilter = new OneEuroFilter2D({
@@ -250,7 +267,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
         pushWithJumpGate(ankleXs, ankle.x, maxJumpPx);
       }
 
-      swingAngle = swingPlaneAngle(kps);
+      swingAngle = swingPlaneAngle(kps, activeHand);
 
       const offset = lateralOffset(kps);
       if (offset != null) {
@@ -350,6 +367,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   const shot = {
     id: Date.now(),
     timestamp: new Date().toLocaleTimeString(),
+    throwingHand: activeHand,
     drift,
     swingAvg,
     swingVariability,
@@ -372,6 +390,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   console.log("Shot History:", shotHistory);
 
   return {
+    throwingHand: activeHand,
     drift,
     swingAvg,
     swingVariability,
@@ -586,17 +605,6 @@ function redrawShotTrajectory(ctx, shotOrIndex, options = {}) {
 /**
  * Redraws multiple past shot trajectories together on one canvas so you can
  * compare consistency and drift across shots at a glance.
- * @param {CanvasRenderingContext2D} ctx
- * @param {Array<Object>} [shots=shotHistory]
- * @param {Object} [options]
- * @param {boolean} [options.clear=true] - Clear canvas before drawing
- * @param {number} [options.maxShots=10] - Maximum recent shots to render
- * @param {string} [options.historyStrokeStyle="rgba(148, 163, 184, 0.55)"]
- * @param {number} [options.historyLineWidth=2.5]
- * @param {string} [options.latestStrokeStyle="#00D4FF"]
- * @param {number} [options.latestLineWidth=4]
- * @param {boolean} [options.showReleaseMarkers=true]
- * @returns {number} Number of shot trajectories drawn
  */
 function redrawShotHistoryOverlay(ctx, shots = shotHistory, options = {}) {
   if (!ctx || !ctx.canvas) return 0;
@@ -886,14 +894,15 @@ function shoulderLineAngle(keypoints) {
   return (Math.atan2(dy, dx) * 180) / Math.PI;
 }
 
-function swingPlaneAngle(keypoints) {
+function swingPlaneAngle(keypoints, hand = getThrowingHand()) {
+  const activeHand = hand === "left" ? "left" : "right";
   const by = {};
   keypoints.forEach(k => {
     by[k.name] = k;
   });
 
-  const shoulder = by[`${throwingHand}_shoulder`];
-  const wrist = by[`${throwingHand}_wrist`];
+  const shoulder = by[`${activeHand}_shoulder`];
+  const wrist = by[`${activeHand}_wrist`];
 
   if (
     !shoulder ||

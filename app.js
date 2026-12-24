@@ -3,6 +3,9 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let lastShotBlob = null;
 let lastShotId = null;
+let historyOverlayEnabled = false;
+
+const THROWING_HAND_STORAGE_KEY = 'bowlingCoachThrowingHand';
 
 // Store the 10 most recent video recordings
 const recordedShots = [];
@@ -16,11 +19,143 @@ const zoomValue = document.getElementById('zoomValue');
 const overlay = document.getElementById('overlay');
 const octx = overlay.getContext('2d');
 const overlayText = document.getElementById('overlayText');
+const throwingHandSelect = document.getElementById('throwingHandSelect');
 const startCameraBtn = document.getElementById('startCameraBtn');
 const recordBtn = document.getElementById('recordBtn');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const analysisDiv = document.getElementById('analysis');
 const saveClipBtn = document.getElementById('saveClipBtn');
+const controlsContainer = document.getElementById('controls');
+
+let historyOverlayBtn = document.getElementById('historyOverlayBtn');
+
+function normalizeHand(hand) {
+  return hand === 'left' ? 'left' : 'right';
+}
+
+function setThrowingHand(hand, { persist = true } = {}) {
+  const normalized = normalizeHand(hand);
+  window.throwingHand = normalized;
+
+  if (typeof window.setThrowingHand === 'function' && window.setThrowingHand !== setThrowingHand) {
+    window.setThrowingHand(normalized);
+  }
+
+  if (throwingHandSelect && throwingHandSelect.value !== normalized) {
+    throwingHandSelect.value = normalized;
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(THROWING_HAND_STORAGE_KEY, normalized);
+    } catch (_) {
+      // Ignore storage restrictions (e.g., private browsing)
+    }
+  }
+}
+
+function initThrowingHandSelector() {
+  let initialHand = 'right';
+  try {
+    const saved = localStorage.getItem(THROWING_HAND_STORAGE_KEY);
+    if (saved === 'left' || saved === 'right') {
+      initialHand = saved;
+    }
+  } catch (_) {
+    // Ignore storage access errors
+  }
+
+  setThrowingHand(initialHand, { persist: false });
+
+  if (throwingHandSelect) {
+    throwingHandSelect.addEventListener('change', (e) => {
+      setThrowingHand(e.target.value);
+    });
+  }
+}
+
+function ensureOverlayDimensions() {
+  if (!overlay.width || !overlay.height) {
+    overlay.width =
+      preview.videoWidth ||
+      preview.clientWidth ||
+      overlay.clientWidth ||
+      640;
+    overlay.height =
+      preview.videoHeight ||
+      preview.clientHeight ||
+      overlay.clientHeight ||
+      480;
+  }
+}
+
+function getActiveReplayShot() {
+  const replaySelectEl = document.getElementById('replaySelect');
+  const history = window.shotHistory || [];
+  if (!history.length) return null;
+
+  if (replaySelectEl && replaySelectEl.value !== '') {
+    const idx = Number(replaySelectEl.value);
+    const rec = recordedShots[idx];
+    if (rec) {
+      const matched = history.find(h => h.recordingId === rec.id);
+      if (matched) return matched;
+    }
+  }
+
+  return history[history.length - 1];
+}
+
+function updateHistoryOverlayButton() {
+  if (!historyOverlayBtn) return;
+  historyOverlayBtn.setAttribute('aria-pressed', String(historyOverlayEnabled));
+  historyOverlayBtn.textContent = historyOverlayEnabled
+    ? 'History Overlay: ON'
+    : 'History Overlay: OFF';
+}
+
+function renderOverlayMode() {
+  const history = window.shotHistory || [];
+
+  if (historyOverlayEnabled && typeof window.redrawShotHistoryOverlay === 'function') {
+    ensureOverlayDimensions();
+    overlay.style.display = 'block';
+    window.redrawShotHistoryOverlay(octx, history, { maxShots: 10 });
+    return;
+  }
+
+  const activeShot = getActiveReplayShot();
+  if (activeShot && typeof window.redrawShotTrajectory === 'function') {
+    ensureOverlayDimensions();
+    overlay.style.display = 'block';
+    window.redrawShotTrajectory(octx, activeShot);
+  } else if (octx && overlay.width && overlay.height) {
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+  }
+}
+
+function toggleHistoryOverlay() {
+  historyOverlayEnabled = !historyOverlayEnabled;
+  updateHistoryOverlayButton();
+  renderOverlayMode();
+}
+
+window.toggleHistoryOverlay = toggleHistoryOverlay;
+
+function initHistoryOverlayToggle() {
+  if (!historyOverlayBtn && controlsContainer) {
+    historyOverlayBtn = document.createElement('button');
+    historyOverlayBtn.id = 'historyOverlayBtn';
+    historyOverlayBtn.type = 'button';
+    historyOverlayBtn.className = 'secondary';
+    controlsContainer.appendChild(historyOverlayBtn);
+  }
+
+  if (historyOverlayBtn) {
+    historyOverlayBtn.addEventListener('click', toggleHistoryOverlay);
+    updateHistoryOverlayButton();
+  }
+}
 
 function getSupportedRecordingMimeType() {
   if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
@@ -295,7 +430,11 @@ async function analyzeShot(blob, shotId = null) {
     analysisDiv.textContent = feedback;
 
     // Keep overlay visible so the drawn trajectory remains on screen after analysis
-    overlay.style.display = "block";
+    if (historyOverlayEnabled && typeof window.redrawShotHistoryOverlay === 'function') {
+      window.redrawShotHistoryOverlay(octx, history, { maxShots: 10 });
+    } else {
+      overlay.style.display = "block";
+    }
 
     console.log("Analysis completed successfully");
   } catch (error) {
@@ -467,6 +606,9 @@ function compareShots() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initThrowingHandSelector();
+  initHistoryOverlayToggle();
+
   const compareBtn = document.getElementById('compareBtn');
 
   if (compareBtn) {
@@ -480,33 +622,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Update the recorded shots dropdown
 function refreshReplayShots() {
-  const replaySelect = document.getElementById('replaySelect');
+  const replaySelectEl = document.getElementById('replaySelect');
 
-  if (!replaySelect) return;
+  if (!replaySelectEl) return;
 
-  replaySelect.innerHTML = '';
+  replaySelectEl.innerHTML = '';
 
   if (recordedShots.length === 0) {
-    replaySelect.add(
+    replaySelectEl.add(
       new Option('No recordings available', '')
     );
 
-    replaySelect.disabled = true;
+    replaySelectEl.disabled = true;
     return;
   }
 
   recordedShots.forEach((shot, index) => {
     const label = `Shot ${index + 1} (${shot.timestamp})`;
 
-    replaySelect.add(
+    replaySelectEl.add(
       new Option(label, index)
     );
   });
 
-  replaySelect.disabled = false;
+  replaySelectEl.disabled = false;
 
   // Automatically select the newest recording
-  replaySelect.value = recordedShots.length - 1;
+  replaySelectEl.value = recordedShots.length - 1;
 
   loadReplayShot();
 }
@@ -547,8 +689,13 @@ function loadReplayShot() {
   const history = window.shotHistory || [];
   const matchedShot = history.find(h => h.recordingId === shot.id);
 
-  if (matchedShot && typeof window.redrawShotTrajectory === "function") {
-    overlay.style.display = "block";
+  if (historyOverlayEnabled && typeof window.redrawShotHistoryOverlay === 'function') {
+    ensureOverlayDimensions();
+    overlay.style.display = 'block';
+    window.redrawShotHistoryOverlay(octx, history, { maxShots: 10 });
+  } else if (matchedShot && typeof window.redrawShotTrajectory === 'function') {
+    ensureOverlayDimensions();
+    overlay.style.display = 'block';
     window.redrawShotTrajectory(octx, matchedShot);
   }
 }
