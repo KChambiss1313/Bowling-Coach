@@ -92,13 +92,30 @@ class OneEuroFilter2D {
   }
 }
 
-async function initPoseDetector() {
+async function initPoseDetector(options = {}) {
+  if (typeof window.initPoseDetector === "function" && window.initPoseDetector !== initPoseDetector) {
+    poseDetector = await window.initPoseDetector(options);
+    return poseDetector;
+  }
   if (poseDetector) return poseDetector;
   poseDetector = await poseDetection.createDetector(
     poseDetection.SupportedModels.MoveNet,
     { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
   );
   return poseDetector;
+}
+
+async function estimateFrameKeypoints(source, options = {}) {
+  if (typeof window.estimatePoseKeypoints === "function") {
+    return window.estimatePoseKeypoints(source, options);
+  }
+  const detector = await initPoseDetector(options);
+  const poses = await detector.estimatePoses(source, {
+    flipHorizontal: Boolean(options.flipHorizontal)
+  });
+  return poses && poses[0] && Array.isArray(poses[0].keypoints)
+    ? poses[0].keypoints
+    : [];
 }
 
 function getSlideAnkleName(hand) {
@@ -156,7 +173,11 @@ function medianOfNumbers(values) {
 }
 
 async function analyzeVideoRearView(video, canvas, ctx) {
-  const detector = await initPoseDetector();
+  await initPoseDetector();
+
+  if (typeof window.resetBallTrackerState === "function") {
+    window.resetBallTrackerState();
+  }
 
   const frameCount = 48;
   const duration = video.duration || 1;
@@ -196,8 +217,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const poses = await detector.estimatePoses(canvas, { flipHorizontal: false });
-    const kps = poses && poses[0] ? poses[0].keypoints : null;
+    const kps = await estimateFrameKeypoints(canvas, { flipHorizontal: false });
 
     // Capture the original video frame before drawing skeleton
     const frameTensor = tf.browser.fromPixels(canvas);
@@ -217,7 +237,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
     let wristPoint = null;
     let swingAngle = null;
 
-    if (kps) {
+    if (kps && kps.length > 0) {
       drawSkeletonRearView(ctx, kps);
 
       const by = {};
@@ -317,6 +337,9 @@ async function analyzeVideoRearView(video, canvas, ctx) {
   );
   const releaseWristX = releaseInfo ? releaseInfo.x : null;
 
+  // Draw smoothed ball trajectory after tracking completes
+  drawBallTrajectory(ctx, ballPath, releaseInfo);
+
   const drift = computeFootDrift(ankleXs);
   const swingAvg = average(activeSwingAngles);
   const swingVariability = calculateSwingVariability(activeSwingAngles);
@@ -333,6 +356,7 @@ async function analyzeVideoRearView(video, canvas, ctx) {
     offsetAvg,
     shoulderAvg,
     releaseWristX,
+    releaseY: releaseInfo ? releaseInfo.y : null,
     releaseTime: releaseInfo ? releaseInfo.t : null,
     targetX,
     ballPathText,
@@ -468,6 +492,95 @@ function detectReleasePoint(
   };
 }
 
+/**
+ * Redraws a saved shot's smoothed ball trajectory from window.shotHistory.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Object|number} shotOrIndex - A shot object from shotHistory or its index
+ * @param {Object} [options]
+ * @param {boolean} [options.clear=true] - Clear canvas before drawing
+ * @param {string} [options.strokeStyle="cyan"] - Trajectory line color
+ * @param {number} [options.lineWidth=4] - Trajectory line width
+ */
+function redrawShotTrajectory(ctx, shotOrIndex, options = {}) {
+  if (!ctx || !ctx.canvas) return false;
+
+  const {
+    clear = true,
+    strokeStyle = "cyan",
+    lineWidth = 4
+  } = options;
+
+  const shot =
+    typeof shotOrIndex === "number" ? shotHistory[shotOrIndex] : shotOrIndex;
+
+  if (clear) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
+  if (!shot || !Array.isArray(shot.ballTrack)) return false;
+
+  const validPoints = shot.ballTrack.filter(
+    p => p && Number.isFinite(p.x) && Number.isFinite(p.y)
+  );
+  if (validPoints.length < 2) return false;
+
+  let releasePoint = null;
+  if (Number.isFinite(shot.releaseWristX)) {
+    if (Number.isFinite(shot.releaseY)) {
+      releasePoint = { x: shot.releaseWristX, y: shot.releaseY };
+    } else if (Number.isFinite(shot.releaseTime)) {
+      const closest = validPoints.reduce((best, pt) => {
+        if (!Number.isFinite(pt.t)) return best;
+        if (!best || !Number.isFinite(best.t)) return pt;
+        return Math.abs(pt.t - shot.releaseTime) < Math.abs(best.t - shot.releaseTime)
+          ? pt
+          : best;
+      }, null);
+      if (closest) {
+        releasePoint = { x: shot.releaseWristX, y: closest.y };
+      }
+    }
+  }
+
+  ctx.save();
+  ctx.lineWidth = lineWidth;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = strokeStyle;
+
+  ctx.beginPath();
+  ctx.moveTo(validPoints[0].x, validPoints[0].y);
+  for (let i = 1; i < validPoints.length; i++) {
+    ctx.lineTo(validPoints[i].x, validPoints[i].y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = strokeStyle;
+  for (let i = 0; i < validPoints.length; i++) {
+    const pt = validPoints[i];
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (
+    releasePoint &&
+    Number.isFinite(releasePoint.x) &&
+    Number.isFinite(releasePoint.y)
+  ) {
+    ctx.strokeStyle = "orange";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(releasePoint.x, releasePoint.y, 8, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  return true;
+}
+
+window.redrawShotTrajectory = redrawShotTrajectory;
+
 // --- helpers ---
 
 function seekVideo(video, time) {
@@ -576,6 +689,50 @@ function drawBall(ctx, ball) {
   ctx.strokeStyle = "yellow";
   ctx.lineWidth = 3;
   ctx.strokeRect(ball.x, ball.y, ball.w, ball.h);
+}
+
+function drawBallTrajectory(ctx, ballPath, releaseInfo = null) {
+  const validPoints = (ballPath || []).filter(
+    p => p && Number.isFinite(p.x) && Number.isFinite(p.y)
+  );
+  if (validPoints.length < 2) return;
+
+  ctx.save();
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "cyan";
+
+  ctx.beginPath();
+  ctx.moveTo(validPoints[0].x, validPoints[0].y);
+  for (let i = 1; i < validPoints.length; i++) {
+    ctx.lineTo(validPoints[i].x, validPoints[i].y);
+  }
+  ctx.stroke();
+
+  // Draw subtle smoothed center markers along the trajectory
+  ctx.fillStyle = "cyan";
+  for (let i = 0; i < validPoints.length; i++) {
+    const pt = validPoints[i];
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Highlight detected release point if available
+  if (
+    releaseInfo &&
+    Number.isFinite(releaseInfo.x) &&
+    Number.isFinite(releaseInfo.y)
+  ) {
+    ctx.strokeStyle = "orange";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(releaseInfo.x, releaseInfo.y, 8, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 function lateralOffset(keypoints) {
@@ -856,3 +1013,7 @@ function generateFeedbackRearView(m) {
 
   return report;
 }
+
+window.analyzeVideoRearView = analyzeVideoRearView;
+window.generateFeedbackRearView = generateFeedbackRearView;
+window.drawBallTrajectory = drawBallTrajectory;

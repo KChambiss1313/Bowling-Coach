@@ -2,6 +2,7 @@ let mediaStream = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let lastShotBlob = null;
+let lastShotId = null;
 
 // Store the 10 most recent video recordings
 const recordedShots = [];
@@ -20,6 +21,20 @@ const recordBtn = document.getElementById('recordBtn');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const analysisDiv = document.getElementById('analysis');
 const saveClipBtn = document.getElementById('saveClipBtn');
+
+function getSupportedRecordingMimeType() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
+    return '';
+  }
+  const candidates = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4'
+  ];
+  return candidates.find(type => MediaRecorder.isTypeSupported(type)) || '';
+}
+
 // Camera zoom slider
 zoomSlider.addEventListener('input', async () => {
   if (!mediaStream) return;
@@ -43,54 +58,57 @@ zoomSlider.addEventListener('input', async () => {
     zoomValue.textContent = "Zoom unavailable";
   }
 });
+
 startCameraBtn.addEventListener('click', async () => {
   console.log("Use Camera button clicked");
 
   try {
     // Try strict rear camera first
     try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { exact: "environment" },
-        zoom: true
-      },
-      audio: false
-    });
-  } catch (err) {
-    console.warn("Strict rear camera failed, falling back;", err);
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { exact: "environment" }
+        },
+        audio: false
+      });
+    } catch (err) {
+      console.warn("Strict rear camera failed, falling back;", err);
 
-    // Fallback: request rear camera without exact
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "environment"
-      },
-      audio: false
-    });
-  }
+      // Fallback: request rear camera without exact
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "environment"
+        },
+        audio: false
+      });
+    }
+
     preview.srcObject = mediaStream;
     await preview.play();
+
     // Check camera zoom capabilities
-const videoTrack = mediaStream.getVideoTracks()[0];
-const capabilities = videoTrack.getCapabilities();
+    const videoTrack = mediaStream.getVideoTracks()[0];
+    const capabilities = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
 
-if (capabilities.zoom) {
-  zoomSlider.min = capabilities.zoom.min;
-  zoomSlider.max = capabilities.zoom.max;
-  zoomSlider.step = capabilities.zoom.step || 0.1;
+    if (capabilities.zoom) {
+      zoomSlider.min = capabilities.zoom.min;
+      zoomSlider.max = capabilities.zoom.max;
+      zoomSlider.step = capabilities.zoom.step || 0.1;
 
-  const currentZoom =
-    videoTrack.getSettings().zoom || capabilities.zoom.min;
+      const currentZoom =
+        videoTrack.getSettings().zoom || capabilities.zoom.min;
 
-  zoomSlider.value = currentZoom;
-  zoomValue.textContent = Number(currentZoom).toFixed(1) + "x";
+      zoomSlider.value = currentZoom;
+      zoomValue.textContent = Number(currentZoom).toFixed(1) + "x";
 
-  zoomControls.style.display = "block";
+      zoomControls.style.display = "block";
 
-  console.log("Camera zoom supported:", capabilities.zoom);
-} else {
-  zoomControls.style.display = "none";
-  console.log("Camera zoom not supported by this browser");
-}
+      console.log("Camera zoom supported:", capabilities.zoom);
+    } else {
+      zoomControls.style.display = "none";
+      console.log("Camera zoom not supported by this browser");
+    }
+
     overlay.style.display = 'none';
     console.log(
       "Video dimensions:",
@@ -98,26 +116,25 @@ if (capabilities.zoom) {
       preview.videoHeight
     );
 
-      console.log(
-      "Camera label:",
-      mediaStream.getVideoTracks()[0].label
-    );
-      
     console.log(
-      "Settings:",
-      mediaStream.getVideoTracks()[0].getSettings()
+      "Camera label:",
+      videoTrack.label
     );
 
-    overlay.width = preview.videoWidth || preview.clientWidth;
-    overlay.height = preview.videoHeight || preview.clientHeight;
+    console.log(
+      "Settings:",
+      videoTrack.getSettings()
+    );
+
+    overlay.width = preview.videoWidth || preview.clientWidth || 640;
+    overlay.height = preview.videoHeight || preview.clientHeight || 480;
 
     overlayText.textContent = "";
 
     console.log("SHOWING RECORD BUTTON");
-    
+
     recordBtn.style.display = "inline-block";
     recordBtn.disabled = false;
-    
   } catch (e) {
     overlayText.textContent = "Camera access denied or unavailable.";
     console.error(e);
@@ -126,50 +143,55 @@ if (capabilities.zoom) {
 
 recordBtn.addEventListener('click', () => {
   if (!mediaStream) return;
+  if (mediaRecorder && mediaRecorder.state === 'recording') return;
 
   recordedChunks = [];
   lastShotBlob = null;
+  lastShotId = Date.now();
+  const shotTimestamp = new Date(lastShotId).toLocaleTimeString();
+
   analysisDiv.textContent = 'Recording shot… Bowl your 4‑step approach.';
   overlayText.textContent = 'Recording…';
 
-  mediaRecorder = new MediaRecorder(mediaStream);
+  const mimeType = getSupportedRecordingMimeType();
+  mediaRecorder = mimeType
+    ? new MediaRecorder(mediaStream, { mimeType })
+    : new MediaRecorder(mediaStream);
 
   mediaRecorder.ondataavailable = (e) => {
-    if (e.data.size > 0) recordedChunks.push(e.data);
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
   };
 
   mediaRecorder.onstop = () => {
+    const blobType = mediaRecorder.mimeType || mimeType || 'video/webm';
+    lastShotBlob = new Blob(recordedChunks, { type: blobType });
 
-  lastShotBlob = new Blob(recordedChunks, {
-    type: mediaRecorder.mimeType || 'video/webm'
-  });
+    // Save recording to session history
+    recordedShots.push({
+      id: lastShotId,
+      timestamp: shotTimestamp,
+      blob: lastShotBlob
+    });
 
-  // Save recording to session history
-  recordedShots.push({
-    id: Date.now(),
-    timestamp: new Date().toLocaleTimeString(),
-    blob: lastShotBlob
-  });
+    // Keep only the 10 newest recordings
+    if (recordedShots.length > 10) {
+      recordedShots.shift();
+    }
 
-  // Keep only the 10 newest recordings
-  if (recordedShots.length > 10) {
-    recordedShots.shift();
-  }
+    console.log("Recorded Video History:", recordedShots);
 
-  console.log("Recorded Video History:", recordedShots);
-  
-  refreshReplayShots();
+    refreshReplayShots();
 
-  saveClipBtn.disabled = false;
-  analyzeBtn.disabled = false;
+    saveClipBtn.disabled = false;
+    analyzeBtn.disabled = false;
 
-  analysisDiv.textContent = "";
-  overlayText.textContent = "";
+    analysisDiv.textContent = "";
+    overlayText.textContent = "";
 
-  analyzeShot(lastShotBlob);
-};
+    analyzeShot(lastShotBlob, lastShotId);
+  };
 
-  mediaRecorder.start();
+  mediaRecorder.start(250);
 
   // Auto‑stop after ~8 seconds
   setTimeout(() => {
@@ -181,11 +203,9 @@ recordBtn.addEventListener('click', () => {
 
 analyzeBtn.addEventListener('click', () => {
   if (!lastShotBlob) return;
-  analysisDiv.textContent = 'Re‑analyzing last shot…';
   analysisDiv.textContent = "Analyzing...";
-  analyzeShot(lastShotBlob);
+  analyzeShot(lastShotBlob, lastShotId);
 });
-
 
 saveClipBtn.addEventListener('click', () => {
   if (!lastShotBlob) return;
@@ -195,25 +215,26 @@ saveClipBtn.addEventListener('click', () => {
   a.href = url;
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  a.download = `bowling-shot-${timestamp}.webm`;
+  const ext = lastShotBlob.type.includes('mp4') ? 'mp4' : 'webm';
+  a.download = `bowling-shot-${timestamp}.${ext}`;
 
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
 
   URL.revokeObjectURL(url);
-});  
+});
 
-async function analyzeShot(blob) {
+async function analyzeShot(blob, shotId = null) {
   analyzeBtn.disabled = true;
   analysisDiv.textContent = "Preparing video...";
 
   const offVideo = document.createElement('video');
   const videoURL = URL.createObjectURL(blob);
 
-  try{
+  try {
     console.log("Starting analysis");
-    console.log("Recorded video size:", blob.size)
+    console.log("Recorded video size:", blob.size);
     console.log("Recorded video type:", blob.type);
 
     offVideo.src = videoURL;
@@ -229,21 +250,21 @@ async function analyzeShot(blob) {
           reject(new Error("Recorded video could not be loaded"));
         };
         offVideo.load();
-        }),
+      }),
       new Promise((_, reject) => {
         setTimeout(() => {
           reject(new Error("Video loading timed out"));
-      }, 15000);
+        }, 15000);
       })
     ]);
 
-    console.log("Video loaded suddessfully");
+    console.log("Video loaded successfully");
     console.log("Video duration:", offVideo.duration);
 
     analysisDiv.textContent = "Analyzing bowling approach...";
 
-    overlay.width = offVideo.videoWidth;
-    overlay.height = offVideo.videoHeight;
+    overlay.width = offVideo.videoWidth || preview.videoWidth || 640;
+    overlay.height = offVideo.videoHeight || preview.videoHeight || 480;
     overlay.style.display = "block";
 
     console.log("Starting pose detection");
@@ -252,30 +273,37 @@ async function analyzeShot(blob) {
       window.analyzeVideoRearView(offVideo, overlay, octx),
       new Promise((_, reject) => {
         setTimeout(() => {
-        reject(new Error("Pose analysis timed out"));
-      }, 60000);
+          reject(new Error("Pose analysis timed out"));
+        }, 60000);
       })
     ]);
-  
+
+    const history = window.shotHistory || [];
+    if (shotId != null && history.length > 0) {
+      const latestShot = history[history.length - 1];
+      if (latestShot && latestShot.recordingId == null) {
+        latestShot.recordingId = shotId;
+      }
+    }
+
     console.log("Pose detection completed", metrics);
 
     refreshShotSelectors();
 
-  const feedback = window.generateFeedbackRearView(metrics);
-  
-  analysisDiv.textContent = feedback;
-  
-  console.log("Analysis completed successfully");
+    const feedback = window.generateFeedbackRearView(metrics);
 
+    analysisDiv.textContent = feedback;
+
+    // Keep overlay visible so the drawn trajectory remains on screen after analysis
+    overlay.style.display = "block";
+
+    console.log("Analysis completed successfully");
   } catch (error) {
     console.error("ANALYSIS ERROR:", error);
-
-    analysisDiv.textContent =
-      "Analysis failed: " + error.message;
-
+    overlay.style.display = "none";
+    analysisDiv.textContent = "Analysis failed: " + error.message;
   } finally {
     analyzeBtn.disabled = false;
-    overlay.style.display = "none";
     URL.revokeObjectURL(videoURL);
   }
 }
@@ -290,33 +318,27 @@ function refreshShotSelectors() {
   b.innerHTML = '';
 
   (window.shotHistory || []).forEach((shot, i) => {
-  const label = `Shot ${i + 1} (${shot.timestamp})`; 
+    const label = `Shot ${i + 1} (${shot.timestamp})`;
 
-  a.add(new Option(label, i));
-  b.add(new Option(label, i));
-  
+    a.add(new Option(label, i));
+    b.add(new Option(label, i));
   });
-
-  }
+}
 
 function scoreShot(shot) {
-  
-    return (
+  return (
     Math.abs(shot.drift || 0) +
     Math.abs(shot.swingAvg || 0) +
     Math.abs(shot.offsetAvg || 0)
   );
 }
-  
-function getBestShot() {
 
-  if (window.shotHistory.length === 0)
-    return null;
+function getBestShot() {
+  if (!window.shotHistory || window.shotHistory.length === 0) return null;
 
   let best = window.shotHistory[0];
 
   for (const shot of window.shotHistory) {
-
     if (scoreShot(shot) < scoreShot(best)) {
       best = shot;
     }
@@ -324,8 +346,8 @@ function getBestShot() {
 
   return best;
 }
-function compareShots() {
 
+function compareShots() {
   const results = document.getElementById('compareResults');
 
   const aIndex = Number(document.getElementById('shotA').value);
@@ -357,7 +379,6 @@ function compareShots() {
   let unavailable = 0;
 
   function compareMetric(title, valueA, valueB, tolerance, tip) {
-
     report += title.toUpperCase() + "\n";
     report += "------------------------\n";
 
@@ -370,23 +391,14 @@ function compareShots() {
     const difference = Math.abs(valueB) - Math.abs(valueA);
 
     if (Math.abs(difference) <= tolerance) {
-
       report += "The two shots showed similar measurements.\n";
-
       similar++;
-
     } else if (difference < 0) {
-
       report += "Shot B showed less deviation from the reference.\n";
-
       differences++;
-
     } else {
-
       report += "Shot A showed less deviation from the reference.\n";
-
       differences++;
-
     }
 
     report += "\nCOACHING FOCUS:\n";
@@ -429,20 +441,14 @@ function compareShots() {
   report += "========================\n\n";
 
   if (differences === 0 && unavailable === 4) {
-
     report += "Not enough tracking data for a reliable comparison.\n";
-
   } else if (differences === 0) {
-
     report += "Both shots produced similar measurements in the available categories.\n";
-
   } else {
-
     report += "The shots showed measurable differences in ";
     report += differences + " categories.\n\n";
 
     report += "Review the video alongside these measurements to determine which movements were more effective.\n";
-
   }
 
   if (unavailable > 0) {
@@ -459,14 +465,14 @@ function compareShots() {
 
   results.textContent = report;
 }
- 
-  document.addEventListener('DOMContentLoaded', () => {
-    const compareBtn = document.getElementById('compareBtn');
 
-    if (compareBtn) {
-      compareBtn.addEventListener('click', compareShots);
-    }
-  });
+document.addEventListener('DOMContentLoaded', () => {
+  const compareBtn = document.getElementById('compareBtn');
+
+  if (compareBtn) {
+    compareBtn.addEventListener('click', compareShots);
+  }
+});
 
 // =====================================
 // PHASE 5 - SHOT REPLAY CENTER
@@ -474,7 +480,6 @@ function compareShots() {
 
 // Update the recorded shots dropdown
 function refreshReplayShots() {
-
   const replaySelect = document.getElementById('replaySelect');
 
   if (!replaySelect) return;
@@ -482,7 +487,6 @@ function refreshReplayShots() {
   replaySelect.innerHTML = '';
 
   if (recordedShots.length === 0) {
-
     replaySelect.add(
       new Option('No recordings available', '')
     );
@@ -492,13 +496,11 @@ function refreshReplayShots() {
   }
 
   recordedShots.forEach((shot, index) => {
-
     const label = `Shot ${index + 1} (${shot.timestamp})`;
 
     replaySelect.add(
       new Option(label, index)
     );
-
   });
 
   replaySelect.disabled = false;
@@ -507,7 +509,6 @@ function refreshReplayShots() {
   replaySelect.value = recordedShots.length - 1;
 
   loadReplayShot();
-
 }
 
 // =====================================
@@ -522,7 +523,6 @@ let replayVideoURL = null;
 
 // Load the selected recording
 function loadReplayShot() {
-
   const index = Number(replaySelect.value);
   const shot = recordedShots[index];
 
@@ -543,6 +543,14 @@ function loadReplayShot() {
   playbackSpeed.disabled = false;
   playbackSpeed.value = "1";
   replayVideo.playbackRate = 1;
+
+  const history = window.shotHistory || [];
+  const matchedShot = history.find(h => h.recordingId === shot.id);
+
+  if (matchedShot && typeof window.redrawShotTrajectory === "function") {
+    overlay.style.display = "block";
+    window.redrawShotTrajectory(octx, matchedShot);
+  }
 }
 
 // Change recordings
@@ -550,8 +558,5 @@ replaySelect.addEventListener('change', loadReplayShot);
 
 // Slow-motion playback
 playbackSpeed.addEventListener('change', () => {
-
   replayVideo.playbackRate = Number(playbackSpeed.value);
-
 });
-
