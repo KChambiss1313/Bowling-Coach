@@ -108,19 +108,6 @@ class OneEuroFilter2D {
   }
 }
 
-async function initPoseDetector(options = {}) {
-  if (typeof window.initPoseDetector === "function" && window.initPoseDetector !== initPoseDetector) {
-    window.__bowlingPoseDetector = await window.initPoseDetector(options);
-    return window.__bowlingPoseDetector;
-  }
-  if (window.__bowlingPoseDetector) return window.__bowlingPoseDetector;
-  window.__bowlingPoseDetector = await poseDetection.createDetector(
-    poseDetection.SupportedModels.MoveNet,
-    { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
-  );
-  return window.__bowlingPoseDetector;
-}
-
 async function estimateFrameKeypoints(source, options = {}) {
   if (typeof window.estimatePoseKeypoints === "function") {
     return window.estimatePoseKeypoints(source, options);

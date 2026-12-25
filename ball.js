@@ -49,7 +49,7 @@ window.resetBallTrackerState = resetBallTrackerState;
  */
 function sampleGrayscaleGrid(frameTensor, gridW = 160, gridH = 90) {
   const graySmall = tf.tidy(() => {
-    const floatFrame = frameTensor.toFloat();
+    const floatFrame = frameTensor.cast("float32");  
     const resized = tf.image.resizeBilinear(floatFrame, [gridH, gridW]);
     // Luminance weights: 0.299 R + 0.587 G + 0.114 B
     const weights = tf.tensor1d([0.299, 0.587, 0.114]).reshape([1, 1, 3]);
