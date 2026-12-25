@@ -743,8 +743,7 @@ function seekVideo(video, time) {
 }
 
 function drawSkeletonRearView(ctx, keypoints) {
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
+  
   ctx.lineWidth = 3;
   ctx.strokeStyle = "lime";
   ctx.fillStyle = "red";
