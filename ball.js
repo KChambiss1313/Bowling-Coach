@@ -49,15 +49,27 @@ window.resetBallTrackerState = resetBallTrackerState;
  */
 function sampleGrayscaleGrid(frameTensor, gridW = 160, gridH = 90) {
   const graySmall = tf.tidy(() => {
-    const floatFrame = frameTensor.cast("float32");  
-    const resized = tf.image.resizeBilinear(floatFrame, [gridH, gridW]);
-    // Luminance weights: 0.299 R + 0.587 G + 0.114 B
-    const weights = tf,tensor3d([0.299, 0.587, 0.114], [1, 1, 3]);
-    return resized.mul(weights).sum(-1).squeeze();
+    const floatFrame = tf.cast(frameTensor, "float32");
+
+    const resized = tf.image.resizeBilinear(
+      floatFrame,
+      [gridH, gridW]
+    );
+
+    const weights = tf.tensor3d(
+      [0.299, 0.587, 0.114],
+      [1, 1, 3]
+    );
+
+    const weighted = tf.mul(resized, weights);
+    const grayscale = tf.sum(weighted, -1);
+
+    return grayscale;
   });
 
   const data = graySmall.dataSync();
   graySmall.dispose();
+
   return data;
 }
 
