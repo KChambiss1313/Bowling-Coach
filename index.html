@@ -74,4 +74,30 @@
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
 <script src="poseTracker.js"></script><script src="ball.js"></script><script src="analysis.js"></script><script src="app.js"></script>
+<script>
+// Enhance the Options menu without changing the existing app.js actions.
+(() => {
+  const menu = document.getElementById('optionsMenu');
+  if (!menu) return;
+
+  document.addEventListener('pointerdown', (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+
+  ['saveClipBtn', 'historyOverlayBtn'].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.addEventListener('click', () => {
+      // Existing app.js click listeners run before the menu closes.
+      setTimeout(() => { menu.open = false; }, 0);
+    });
+  });
+})();
+</script>
 </body></html>
