@@ -1,0 +1,13 @@
+{
+  "name": "Bowling Performance Pro",
+  "short_name": "Bowling Coach",
+  "description": "Bowling video analysis and technique coaching",
+  "id": "/Bowling-Coach/",
+  "start_url": "/Bowling-Coach/",
+  "scope": "/Bowling-Coach/",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#00D4FF",
+  "orientation": "any",
+  "lang": "en"
+}
