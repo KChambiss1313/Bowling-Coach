@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bowling Performance Pro</title>
  <link rel="manifest" href="manifest.json" />
- <meta name="theme-color"" content="#00D4FF" />
+ <meta name="theme-color" content="#00D4FF" />
 <link rel="stylesheet" href="style.css" />
 <style>
 * { box-sizing: border-box; }
@@ -102,4 +102,19 @@
   });
 })();
 </script>
+<script>
+ if ("serviceWorker" in navigator) {
+   window.addEventListener("load", () => {
+     navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => {
+          console.log("Bowling Coach offline service worker registered");
+        })
+        .catch((error) => {
+          console.error("Service worker registration failed:", error);
+        });
+   });
+ }
+</script>
+
 </body></html>
