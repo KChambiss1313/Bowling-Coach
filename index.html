@@ -1,5 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
+<style>
+/* Bowling Coach readability fixes */
+
+#analysis,
+#analysis * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+#analysis {
+    background-color: #17233b !important;
+}
+
+#replayPanel,
+#replayPanel h1,
+#replayPanel h2,
+#replayPanel h3,
+#replayPanel p,
+#replayPanel label,
+#replayPanel span {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+</style>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -71,10 +95,7 @@
 <div id="comparePanel"><h3>Shot Comparison</h3><select id="shotA"></select><select id="shotB"></select><button id="compareBtn">Compare Shots</button><pre id="compareResults"></pre></div>
 <section id="replayPanel"><h3>🎥 Shot Replay Center</h3><p>Select a recorded shot to review your technique.</p><label for="replaySelect">Recorded Shots:</label><select id="replaySelect" disabled><option value="">No recordings available</option></select><video id="replayVideo" controls playsinline preload="metadata"></video><div id="replayControls"><label for="playbackSpeed">Playback Speed:</label><select id="playbackSpeed" disabled><option value="1">Normal (1x)</option><option value="0.5">Slow (0.5x)</option><option value="0.25">Super Slow (0.25x)</option></select></div></section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
+<script src="./ai-bundle.js"></script>
 <script src="poseTracker.js"></script><script src="ball.js"></script><script src="analysis.js"></script><script src="app.js"></script>
 <script>
 // Enhance the Options menu without changing the existing app.js actions.

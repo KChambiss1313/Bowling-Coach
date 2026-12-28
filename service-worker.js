@@ -1,7 +1,7 @@
 // Bowling Performance Pro
 // Offline Service Worker - Version 1
 
-const CACHE_NAME = "bowling-coach-v1";
+const CACHE_NAME = "bowling-coach-v2";
 
 const APP_FILES = [
   "./",
@@ -12,7 +12,11 @@ const APP_FILES = [
   "./poseTracker.js",
   "./ball.js",
   "./manifest.json",
-  "./bowling-banner.png"
+  "./bowling-banner.png",
+  "./ai-bundle.js",
+  "./models/movenet/model.json",
+  "./models/movenet/group1-shard1of2.bin",
+  "./models/movenet/group1-shard2of2.bin"
 ];
 
 // Install and cache application files

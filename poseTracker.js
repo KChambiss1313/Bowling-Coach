@@ -1,63 +1,84 @@
+// Bowling Performance Pro
+// Offline MoveNet Pose Tracker
+
 let poseDetector = null;
 let poseDetectorPromise = null;
 
-const DEFAULT_MODEL_TYPE =
-  typeof poseDetection !== "undefined" &&
-  poseDetection.movenet &&
-  poseDetection.movenet.modelType
-    ? poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING
-    : "Lightning";
-
-/**
- * Initializes and caches the TensorFlow.js MoveNet detector.
- * @param {Object} [options]
- * @param {string} [options.modelType] - MoveNet model type override
- * @returns {Promise<Object>}
- */
+const DEFAULT_MODEL_TYPE = "SinglePose.Lightning";
 async function initPoseDetector(options = {}) {
+
   if (poseDetector) return poseDetector;
+
   if (poseDetectorPromise) return poseDetectorPromise;
 
-  if (typeof poseDetection === "undefined" || !poseDetection.createDetector) {
-    throw new Error("TensorFlow.js pose-detection library is not loaded.");
+  if (
+    typeof poseDetection === "undefined" ||
+    !poseDetection.createDetector
+  ) {
+    throw new Error(
+      "Pose detection library is not loaded."
+     );
   }
+  await tf.setBackend("webgl");
+  await tf.ready();
 
-  const modelType = options.modelType || DEFAULT_MODEL_TYPE;
+  const modelType =
+    options.modelType || DEFAULT_MODEL_TYPE;
 
-  poseDetectorPromise = (async () => {
-    const detector = await poseDetection.createDetector(
-      poseDetection.SupportedModels.MoveNet,
-      { modelType }
-    );
+  const modelUrl =
+    window.BOWLING_MODEL_URL ||
+    "./models/movenet/model.json";
+
+  poseDetectorPromise = poseDetection.createDetector(
+    poseDetection.SupportedModels.MoveNet,
+    {
+      modelType,
+      modelUrl
+    }
+  ).then(detector => {
+
     poseDetector = detector;
+
+    console.log(
+      "Offline MoveNet detector initialized"
+    );
+
     return detector;
-  })().catch(err => {
+
+  }).catch(error => {
+
     poseDetectorPromise = null;
-    console.error("Failed to initialize MoveNet detector:", err);
-    throw err;
+
+    console.error(
+      "MoveNet initialization failed:",
+      error
+    );
+
+    throw error;
   });
 
   return poseDetectorPromise;
 }
 
-/**
- * Estimates MoveNet keypoints on a video, canvas, or image element.
- * Returns an array of `{ name, x, y, score }` objects.
- * @param {HTMLVideoElement|HTMLCanvasElement|HTMLImageElement} source
- * @param {Object} [options]
- * @param {boolean} [options.flipHorizontal=false]
- * @param {string} [options.modelType]
- * @returns {Promise<Array<{ name: string, x: number, y: number, score: number }>>}
- */
 async function estimatePoseKeypoints(source, options = {}) {
+
   if (!source) return [];
 
-  const detector = await initPoseDetector({ modelType: options.modelType });
-  const poses = await detector.estimatePoses(source, {
-    flipHorizontal: Boolean(options.flipHorizontal)
-  });
+  const detector = await initPoseDetector(options);
 
-  if (!Array.isArray(poses) || !poses[0] || !Array.isArray(poses[0].keypoints)) {
+  const poses = await detector.estimatePoses(
+    source,
+    {
+      flipHorizontal:
+        Boolean(options.flipHorizontal)
+    }
+  );
+
+  if (
+    !Array.isArray(poses) ||
+    !poses[0] ||
+    !Array.isArray(poses[0].keypoints)
+  ) {
     return [];
   }
 
