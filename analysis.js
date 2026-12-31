@@ -982,6 +982,16 @@ async function analyzeVideoRearView(
   let wristTracked = 0;
   let bodyTracked = 0;
 
+  // Track individual body landmark detection //
+  const landmarkTracking = {
+    left_shoulder: 0,
+    right_shoulder: 0,
+    left_hip: 0,
+    right_hip: 0,
+    left_wrist: 0,
+    right_wrist: 0
+  };
+
   video.pause();
 
   for (let i = 0; i < frameCount; i++) {
@@ -1054,6 +1064,13 @@ async function analyzeVideoRearView(
     }
 
     const by = kpMap(keypoints);
+    
+    // Count successfully detected body landmarks
+    for (const name of Object.keys(landmarkTracking)) {
+      if (validKp(by[name])) {
+        landmarkTracking[name]++;
+      }
+    }
 
     const ankle = by[
       getSlideAnkleName(activeHand)
@@ -1252,13 +1269,25 @@ async function analyzeVideoRearView(
     framesData.length
       ? bodyTracked / framesData.length
       : 0;
+  
   console.log("BOWLING TRACKING DIAGNOSTICS", {
-  requestedFrames: frameCount,
-  processedFrames: framesData.length,
-  bodyTrackedFrames: bodyTracked,
-  wristTrackedFrames: wristTracked,
-  bodyCoveragePercent: Math.round(trackingCoverage * 100)
-});
+    requestedFrames: frameCount,
+    processedFrames: framesData.length,
+    bodyTrackedFrames: bodyTracked,
+    wristTrackedFrames: wristTracked,
+    bodyCoveragePercent: Math.round(trackingCoverage * 100),
+    landmarkTracking: landmarkTracking,
+    landmarkCoveragePercent: Object.fromEntries(
+      Object.entries(landmarkTracking).map(([name,
+  count]) => [
+         name,
+         framesData.length
+          ? Math.round((count / framesData.length) * 100)
+          : 0
+       ])
+    )
+  });
+
   const wristCoverage =
     framesData.length
       ? wristTracked / framesData.length

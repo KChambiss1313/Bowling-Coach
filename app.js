@@ -444,12 +444,34 @@ async function analyzeShot(blob, shotId = null, fallbackDurationSec = 6) {
 
     analysisDiv.textContent = feedback;
 
-    // Keep overlay visible so the drawn trajectory remains on screen after analysis
-    if (historyOverlayEnabled && typeof window.redrawShotHistoryOverlay === 'function') {
-      window.redrawShotHistoryOverlay(octx, history, { maxShots: 10 });
-    } else {
-      overlay.style.display = "block";
+    // =========================================================
+    // RESTORE LIVE CAMERA AFTER ANALYSIS
+    // =========================================================
+
+    // Clear the final analysis frame.
+    octx.clearRect(
+      0,
+      0,
+      overlay.width,
+      overlay.height
+    );
+
+    // Hide the analysis overlay.
+    overlay.style.display = "none";
+
+    //Restore the live camera preview.
+    preview.style.display = "block";
+
+    // Resume the live camera if necessary.
+    if (
+      mediaStream &&
+      mediaStream.active &&
+      preview.srcObject === mediaStream
+    ) {
+      await preview.play();
     }
+
+    console.log("Live camera preview restored");
 
     console.log("Analysis completed successfully");
   } catch (error) {
