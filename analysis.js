@@ -1252,7 +1252,13 @@ async function analyzeVideoRearView(
     framesData.length
       ? bodyTracked / framesData.length
       : 0;
-
+  console.log("BOWLING TRACKING DIAGNOSTICS", {
+  requestedFrames: frameCount,
+  processedFrames: framesData.length,
+  bodyTrackedFrames: bodyTracked,
+  wristTrackedFrames: wristTracked,
+  bodyCoveragePercent: Math.round(trackingCoverage * 100)
+});
   const wristCoverage =
     framesData.length
       ? wristTracked / framesData.length

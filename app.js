@@ -288,6 +288,9 @@ recordBtn.addEventListener('click', () => {
 
   analysisDiv.textContent = 'Recording shot… Bowl your 4‑step approach.';
   overlayText.textContent = 'Recording…';
+  octx.clearRect(0,0, overlay.width, overlay.height);
+  overlay.style.display = 'none';
+  preview.style.display = 'block';
 
   const mimeType = getSupportedRecordingMimeType();
   mediaRecorder = mimeType
