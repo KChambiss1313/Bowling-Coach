@@ -168,7 +168,7 @@ class SkeletonStabilizer {
         this.filters.set(
           kp.name,
           new OneEuroFilter2D({
-            miniCutoff: 1,2,
+            miniCutoff: 1.2,
             beta: 0.04,
             dCutoff: 1
           })
