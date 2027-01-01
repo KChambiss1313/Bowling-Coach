@@ -141,6 +141,58 @@ class OneEuroFilter2D {
 }
 
 // =============================================
+// SKELETON STABILIZATION
+// =============================================
+
+class SkeletonStabilizer {
+  constructor() {
+    this.filters = new Map();
+  }
+
+  stabilize(keypoints, time) {
+    if (!Array.isArray(keypoints)) return [];
+
+    return keypoints.map(kp => {
+      if (
+        !kp ||
+        !kp.name ||
+        !Number.isFinite(kp.x) ||
+        !Number.isFinite(kp.y) ||
+        !Number.isFinite(kp.score) ||
+        kp.score < 0.5
+      ) {
+        return kp;
+      }
+
+      if (!this.filters.has(kp.name)) {
+        this.filters.set(
+          kp.name,
+          new OneEuroFilter2D({
+            miniCutoff: 1,2,
+            beta: 0.04,
+            dCutoff: 1
+          })
+        );
+      }
+      
+      const filter = this.filters.get(kp.name);
+
+      const smoothed = filter.filter(
+        kp.x,
+        kp.y,
+        time
+      );
+
+      return {
+        ...kp,
+        x: smoothed.x,
+        y: smoothed.y
+      };
+    });
+  }
+}
+
+// =============================================
 // GENERAL HELPERS
 // =============================================
 
@@ -953,7 +1005,8 @@ async function analyzeVideoRearView(
 
   const frameCount = 48;
   const step = duration / frameCount;
-
+  const skeletonStabilizer = new
+  skeletonStabilizer();
   const wristFilter = new OneEuroFilter2D({
     minCutoff: 1.3,
     beta: 0.05
@@ -1153,12 +1206,17 @@ async function analyzeVideoRearView(
       bodyTracked++;
     }
 
-    // Draw the skeleton without erasing
-    // the video frame.
-    drawSkeletonRearView(
-      ctx,
-      keypoints
-    );
+    // Draw stabilized skeleton landmarks.
+    const stableKeypoints =
+    skeletonStabilizer.stabilize(
+      keypoints,
+      t
+  );
+
+  drawSkeletonRearView(
+    ctx,
+    stableKeypoints
+  );
 
     // =====================================
      // BALL MOTION TRACKING
