@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
-<style>
+<head>
+<meta charset=""UTF-8" />
+
+<STYLE>
+/* Shot Comparison dropdown readability fix */
+
+#shotA,
+#shotB {
+    background-color: #172554 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    border: 1px solid #00D4FF !important;
+}
+
+#shotA option,
+#shotB option {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+
 /* Bowling Coach readability fixes */
 
 #analysis,
@@ -24,7 +46,7 @@
     -webkit-text-fill-color: #ffffff !important;
 }
 </style>
-<head>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bowling Performance Pro</title>
@@ -92,7 +114,29 @@
 <details id="optionsMenu"><summary>⚙️ Options</summary><div id="optionsItems"><button id="saveClipBtn" disabled>Save Clip</button><button id="historyOverlayBtn" type="button" class="secondary">History Overlay: OFF</button></div></details>
 </div>
 <div id="analysis">No analysis yet. Record a shot to start.</div>
-<div id="comparePanel"><h3>Shot Comparison</h3><select id="shotA"></select><select id="shotB"></select><button id="compareBtn">Compare Shots</button><pre id="compareResults"></pre></div>
+<div id="comparePanel">
+
+    <h3>Shot Comparison</h3>
+
+    <select id="shotA" aria-label="First shot">
+        <option value="" selected disabled>
+            Select Shot 1
+        </option>
+    </select>
+
+    <select id="shotB" aria-label="Second shot">
+        <option value="" selected disabled>
+            Select Shot 2
+        </option>
+    </select>
+
+    <button id="compareBtn" type="button">
+        Compare Shots
+    </button>
+
+    <pre id="compareResults"></pre>
+
+</div>
 <section id="replayPanel"><h3>🎥 Shot Replay Center</h3><p>Select a recorded shot to review your technique.</p><label for="replaySelect">Recorded Shots:</label><select id="replaySelect" disabled><option value="">No recordings available</option></select><video id="replayVideo" controls playsinline preload="metadata"></video><div id="replayControls"><label for="playbackSpeed">Playback Speed:</label><select id="playbackSpeed" disabled><option value="1">Normal (1x)</option><option value="0.5">Slow (0.5x)</option><option value="0.25">Super Slow (0.25x)</option></select></div></section>
 </main>
 <script src="./ai-bundle.js"></script>

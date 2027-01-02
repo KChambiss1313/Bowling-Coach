@@ -1,51 +1,137 @@
-// Bowling Performance Pro
-// Offline MoveNet Pose Tracker
+// =============================================
+// BOWLING PERFORMANCE PRO
+// OFFLINE MOVENET POSE TRACKER
+// =============================================
+
+
+// =============================================
+// GLOBAL MODEL REFERENCES
+// =============================================
 
 let poseDetector = null;
 let poseDetectorPromise = null;
 
-const DEFAULT_MODEL_TYPE = "SinglePose.Lightning";
+
+// =============================================
+// MODEL CONFIGURATION
+// =============================================
+
+const DEFAULT_MODEL_TYPE =
+  "SinglePose.Lightning";
+
+
+// =============================================
+// TENSORFLOW BACKEND INITIALIZATION
+// =============================================
+
+async function initializeTensorFlowBackend() {
+
+  if (typeof tf === "undefined") {
+    throw new Error(
+      "TensorFlow.js is not loaded."
+    );
+  }
+
+  const backends = [
+    "webgl",
+    "wasm",
+    "cpu"
+  ];
+
+  for (const backend of backends) {
+
+    try {
+
+      const success =
+        await tf.setBackend(backend);
+
+      if (!success) {
+        continue;
+      }
+
+      await tf.ready();
+
+      console.log(
+        "TensorFlow backend initialized:",
+        tf.getBackend()
+      );
+
+      return tf.getBackend();
+
+    } catch (error) {
+
+      console.warn(
+        "TensorFlow backend unavailable:",
+        backend,
+        error
+      );
+
+    }
+
+  }
+
+  throw new Error(
+    "No supported TensorFlow backend available."
+  );
+}
+
+
+// =============================================
+// INITIALIZE MOVENET DETECTOR
+// =============================================
+
 async function initPoseDetector(options = {}) {
 
-  if (poseDetector) return poseDetector;
+  if (poseDetector) {
+    return poseDetector;
+  }
 
-  if (poseDetectorPromise) return poseDetectorPromise;
+  if (poseDetectorPromise) {
+    return poseDetectorPromise;
+  }
 
   if (
     typeof poseDetection === "undefined" ||
-    !poseDetection.createDetector
+    typeof poseDetection.createDetector !== "function"
   ) {
+
     throw new Error(
       "Pose detection library is not loaded."
-     );
+    );
+
   }
-  await tf.setBackend("webgl");
-  await tf.ready();
 
-  const modelType =
-    options.modelType || DEFAULT_MODEL_TYPE;
+  poseDetectorPromise = (async () => {
 
-  const modelUrl =
-    window.BOWLING_MODEL_URL ||
-    "./models/movenet/model.json";
+    await initializeTensorFlowBackend();
 
-  poseDetectorPromise = poseDetection.createDetector(
-    poseDetection.SupportedModels.MoveNet,
-    {
-      modelType,
-      modelUrl
-    }
-  ).then(detector => {
+    const modelType =
+      options.modelType ||
+      DEFAULT_MODEL_TYPE;
+
+    const modelUrl =
+      window.BOWLING_MODEL_URL ||
+      "./models/movenet/model.json";
+
+    const detector =
+      await poseDetection.createDetector(
+        poseDetection.SupportedModels.MoveNet,
+        {
+          modelType,
+          modelUrl
+        }
+      );
 
     poseDetector = detector;
 
     console.log(
-      "Offline MoveNet detector initialized"
+      "Bowling Performance Pro: " +
+      "Offline MoveNet detector initialized."
     );
 
-    return detector;
+    return poseDetector;
 
-  }).catch(error => {
+  })().catch(error => {
 
     poseDetectorPromise = null;
 
@@ -55,35 +141,90 @@ async function initPoseDetector(options = {}) {
     );
 
     throw error;
+
   });
 
   return poseDetectorPromise;
 }
 
-async function estimatePoseKeypoints(source, options = {}) {
 
-  if (!source) return [];
+// =============================================
+// ESTIMATE BODY KEYPOINTS
+// =============================================
 
-  const detector = await initPoseDetector(options);
+async function estimatePoseKeypoints(
+  source,
+  options = {}
+) {
 
-  const poses = await detector.estimatePoses(
-    source,
-    {
-      flipHorizontal:
-        Boolean(options.flipHorizontal)
-    }
-  );
-
-  if (
-    !Array.isArray(poses) ||
-    !poses[0] ||
-    !Array.isArray(poses[0].keypoints)
-  ) {
+  if (!source) {
     return [];
   }
 
-  return poses[0].keypoints;
+  const detector =
+    await initPoseDetector(options);
+
+  try {
+
+    const poses =
+      await detector.estimatePoses(
+        source,
+        {
+          flipHorizontal:
+            Boolean(options.flipHorizontal)
+        }
+      );
+
+    if (
+      !Array.isArray(poses) ||
+      !poses.length ||
+      !poses[0] ||
+      !Array.isArray(poses[0].keypoints)
+    ) {
+
+      return [];
+
+    }
+
+    return poses[0].keypoints;
+
+  } catch (error) {
+
+    console.error(
+      "Pose estimation failed:",
+        error
+    );
+
+     return [];
+
+  }
+
 }
 
-window.initPoseDetector = initPoseDetector;
-window.estimatePoseKeypoints = estimatePoseKeypoints;
+
+// =============================================
+// GLOBAL EXPORTS
+// =============================================
+
+window.initPoseDetector =
+  initPoseDetector;
+
+window.estimatePoseKeypoints =
+  estimatePoseKeypoints;
+
+
+// =============================================
+// POSE TRACKER STATUS
+// =============================================
+
+window.bowlingPoseTrackerReady = true;
+
+console.log(
+  "Bowling Performance Pro: " +
+  "Pose tracker script loaded."
+);
+
+
+// =============================================
+// END OF POSETRACKER.JS
+// =============================================

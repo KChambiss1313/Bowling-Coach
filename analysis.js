@@ -168,7 +168,7 @@ class SkeletonStabilizer {
         this.filters.set(
           kp.name,
           new OneEuroFilter2D({
-            miniCutoff: 1.2,
+            minCutoff: 1.2,
             beta: 0.04,
             dCutoff: 1
           })
@@ -1005,11 +1005,13 @@ async function analyzeVideoRearView(
 
   const frameCount = 48;
   const step = duration / frameCount;
+
   const skeletonStabilizer = new
-  skeletonStabilizer();
+  SkeletonStabilizer();
   const wristFilter = new OneEuroFilter2D({
     minCutoff: 1.3,
-    beta: 0.05
+    beta: 0.03,
+    
   });
 
   const ballFilter = new OneEuroFilter2D({
@@ -1022,6 +1024,9 @@ async function analyzeVideoRearView(
   const shoulderAngles = [];
   const ballPath = [];
   const framesData = [];
+
+  // Store stabilized skeleton frames for replay
+  const skeletonFrames = [];
 
   const targetX = canvas.width / 2;
 
@@ -1206,16 +1211,31 @@ async function analyzeVideoRearView(
       bodyTracked++;
     }
 
-    // Draw stabilized skeleton landmarks.
+    // =====================================
+    // STABILIZED SKELETON TRACKING
+    //======================================
+
     const stableKeypoints =
     skeletonStabilizer.stabilize(
       keypoints,
       t
-  );
+    );
 
-  drawSkeletonRearView(
-    ctx,
-    stableKeypoints
+    // Save skeleton coordinates for replay
+    skeletonFrames.push({
+      t: t,
+      keypoints: stableKeypoints.map(kp => ({
+        name: kp.name,
+        x: kp.x,
+        y: kp.y,
+        score: kp.score
+      }))
+    });
+
+    // Draw stabilized skeleton
+    drawSkeletonRearView(
+       ctx,
+       stableKeypoints
   );
 
     // =====================================
@@ -1263,10 +1283,20 @@ async function analyzeVideoRearView(
         connected
       };
 
-      ballPath.push(ballPoint);
+    ballPath.push(ballPoint);
 
-      previousAcceptedBall = ballPoint;
-      missingBallFrames = 0;
+    // Record ball position for speed calculations
+    if (typeof window.recordBallPoint === "function") {
+      window.recordBallPoint(
+        ballPoint.x,
+        ballPoint.y,
+        t
+      );
+    }
+
+    previousAcceptedBall = ballPoint;
+    missingBallFrame = 0;
+
 
       drawBall(ctx, ball);
     } else {
@@ -1403,7 +1433,14 @@ async function analyzeVideoRearView(
       ? releaseInfo.y
       : null,
 
-    ballTrack: ballPath.slice()
+    ballTrack: ballPath.slice(),
+  
+    // Skeleton replay data
+    skeletonFrames: skeletonFrames,
+
+    // Original analysis dimensions
+    skeletonWidth: canvas.width,
+    skeletonHeight: canvas.height
   };
 
   shotHistory.push(shot);
@@ -1556,6 +1593,136 @@ function generateFeedbackRearView(metrics) {
 }
 
 // =============================================
+// SKELETON REPLAY ENGINE
+// =============================================
+
+function redrawShotSkeleton(
+  ctx,
+  shotOrIndex,
+  videoTime,
+  options = {}
+) {
+
+  if (!ctx || !ctx.canvas) {
+    return false;
+  }
+
+  const {
+    clear = true
+  } = options;
+
+  const shot =
+    typeof shotOrIndex === "number"
+      ? shotHistory[shotOrIndex]
+      : shotOrIndex;
+
+  if (
+    !shot ||
+    !Array.isArray(shot.skeletonFrames) ||
+    !shot.skeletonFrames.length
+  ) {
+    return false;
+  }
+
+  if (!Number.isFinite(videoTime)) {
+    return false;
+  }
+
+  const sourceWidth = shot.skeletonWidth;
+  const sourceHeight = shot.skeletonHeight;
+
+  if (
+    !Number.isFinite(sourceWidth) ||
+    !Number.isFinite(sourceHeight) ||
+    sourceWidth <= 0 ||
+    sourceHeight <= 0
+  ) {
+    return false;
+  }
+
+  // Find skeleton frame closest to video time
+
+  let closestFrame = null;
+  let closestDifference = Infinity;
+
+  for ( const frame of shot.skeletonFrames) {
+
+    if (
+      !frame ||
+      !Array.isArray(frame.keypoints) ||
+      !Number.isFinite(frame.keypoints)
+      
+    ) {
+      continue;
+    }
+
+    const difference = Math.abs(
+      frame.t - videoTime
+    );
+
+    if (difference < closestDifference) {
+      closestDifference = difference;
+      closestFrame = frame;
+    }
+  }
+
+  if (!closestFrame) {
+    return false;
+  }
+
+  // Avoid displaying a skeleton too far
+  // from its recorded video timestamp.
+
+  if (closestDifference > 0.15) {
+    if (clear) {
+      ctx.clearRect(
+        0,
+        0,
+        ctx.canvas.width,
+        ctx.canvas.height
+      );
+    }
+
+    return false;
+
+  }
+
+  if (clear) {
+    ctx.clearRect(
+      0,
+      0,
+      ctx.canvas.width,
+      ctx.canvas.height
+    );
+  }
+
+  // Scale skeleton to replay canvas
+
+  const scaleX =
+    ctx.canvas.width / sourceWidth;
+
+  const scaleY =
+    ctx.canvas.height / sourceHeight;
+
+  const scaleKeypoints =
+    closestFrame.keypoints.map(kp => ({
+      ...kp,
+      x: kp.x * scaleX,
+      y: kp.y * scaleY
+    }));
+
+
+  // Draw the recorded skeleton
+  
+  drawSkeletonRearView(
+    ctx,
+    scaledKeypoints
+  );
+
+  return true;
+}
+
+// =============================================
 // GLOBAL EXPORTS
 // =============================================
 
@@ -1573,3 +1740,42 @@ window.redrawShotTrajectory =
 
 window.redrawShotHistoryOverlay =
   redrawShotHistoryOverlay;
+
+// =================================================
+// SKELETON REPLAY GLOBAL EXPORT
+// =================================================
+
+window.redrawShotSkeleton =
+  redrawShotSkeleton;
+
+
+// =================================================
+// ADDITIONAL ANALYSIS EXPORTS
+// =================================================
+
+window.drawSkeletonRearView =
+  drawSkeletonRearView;
+
+window.drawReleaseMarker =
+  drawReleaseMarker;
+
+window.analyzeBallPath =
+  analyzeBallPath;
+
+window.detectReleasePoint =
+  detectReleasePoint;
+
+window.extractSwingWindow =
+  extractSwingWindow;
+
+window.bowlingAnalysisEngineReady = true;
+
+console.log(
+  "Bowling Performance Pro: Rear-view analysis engine loaded."
+);
+
+
+// =============================================
+// END OF ANALYSIS.JS
+// =============================================
+

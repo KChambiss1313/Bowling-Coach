@@ -37,11 +37,17 @@ window.loadBallModel = loadBallModel;
 
 function resetBallTrackerState() {
   prevFrameData = null;
-  prevFrameSize = { w: 0, h: 0 };
-  lastKnownBall = null;
-}
 
-window.resetBallTrackerState = resetBallTrackerState;
+  prevFrameSize = {
+    w: 0,
+    h: 0
+  };
+
+  lastKnownBall = null;
+  
+  // Clear recorded positions for the next video
+  ballHistory.length = 0;
+}
 
 /**
  * Extracts a downsampled grayscale grid from `frameTensor` ([h, w, 3])
@@ -223,15 +229,35 @@ window.recordBallPoint = function (x, y, t = null) {
 
 // Calculate ball speed in pixels per second using recorded timestamps
 window.calculateBallSpeed = function () {
-  if (ballHistory.length < 2) return 0;
+  if (ballHistory.length < 2) {
+    return 0;
+  }
 
   const a = ballHistory[ballHistory.length - 2];
   const b = ballHistory[ballHistory.length - 1];
 
-  const distance = Math.hypot(b.x - a.x, b.y - a.y);
+  const distance = Math.hypot(
+    b.x - a.x,
+    b.y - a.y
+  );
+
   const dt = b.t - a.t;
 
-  if (!Number.isFinite(dt) || dt <= 0) return 0;
+  // Reject invalid timestamps
+  if (
+    !Number.isFinite(dt) ||
+    dt <= 0 ||
+    dt > 0.25
+  ) {
+    return 0;
+  }
+
+  // Reject implausibly large tracking jumps
+  const maxDistance = 150;
+
+  if (distance > maxDistance) {
+    return 0;
+  }
 
   return distance / dt;
 };
